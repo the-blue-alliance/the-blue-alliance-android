@@ -472,7 +472,7 @@ private fun TableScope.DistrictRankingRow(
             total = row.total,
             strings = strings,
         )
-    Column(modifier = Modifier.tableWidth(tableWidth)) {
+    Column(modifier = Modifier.tableWidth()) {
         TableRow(
             modifier =
                 Modifier

@@ -392,7 +392,7 @@ private fun TableScope.RankingItem(
         )
 
     Column(
-        modifier = Modifier.tableWidth(tableWidth),
+        modifier = Modifier.tableWidth(),
     ) {
         // Vertical padding lives in the cells: TableCellPadding on each plain cell and 4.dp more
         // inside the team cell, so the row keeps its height while the team target spans 48dp.

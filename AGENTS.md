@@ -30,6 +30,12 @@ Dashes and separators: " · " between pieces of info, " – " for ranges and sco
 
 Data tables use the shared table component, `TbaTable` and its building blocks in `ui/components/TbaTable.kt` (`TableHeaderBand`, `SortableHeaderCell`, `TableRow`, `TableRankCell`, `TableTeamCell`, `TableValueCell`, `TableRowDivider`), rather than their own header, cells or dividers.
 
+Table width: tables fill the reading column (`ReadingMaxWidth`, 840dp) on wide windows, and the
+whole window when it is narrower, so their weighted columns spread across it and no strip of
+sheet shows between the table's end and the sheet's edge. The header band, every row and the
+dividers take that same width through `Modifier.tableWidth()` and `tableHeaderBand()`. Columns
+whose minimum widths don't fit even the column scroll sideways under the frozen ones.
+
 ## Verifying changes on an emulator
 
 After a substantive UI change, build and run the app to confirm it. Run all

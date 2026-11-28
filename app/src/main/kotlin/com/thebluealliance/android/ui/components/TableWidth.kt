@@ -23,12 +23,6 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.Velocity
 import androidx.compose.ui.unit.dp
 
-/**
- * Width a table of weighted columns needs: the width its weights were tuned for. Wider, its columns
- * spread too far apart to scan.
- */
-val TableNaturalWidth = 720.dp
-
 /** Where a table sits in its window: [start] inset from the start edge, [width] wide. */
 internal data class TableSpan(
     val start: Dp,
@@ -36,25 +30,22 @@ internal data class TableSpan(
 )
 
 /**
- * Places a table that needs [naturalWidth] in [available]: at the reading column's start edge, as
- * wide as it needs but no wider than the column. Windows narrower than both fill with it.
+ * Places a table in [available]: across the whole reading column, so its columns spread to the
+ * sheet's edges with no strip of sheet beside the table. Windows narrower than the column fill
+ * with it.
  */
-internal fun tableSpan(
-    available: Dp,
-    naturalWidth: Dp = TableNaturalWidth,
-): TableSpan =
+internal fun tableSpan(available: Dp): TableSpan =
     TableSpan(
         start = readingInset(available),
-        width = minOf(available, ReadingMaxWidth, naturalWidth),
+        width = minOf(available, ReadingMaxWidth),
     )
 
 /**
- * Lays a table out [naturalWidth] wide, capped at the reading column and starting at its start
- * edge, so every table shares one start edge without stretching. Apply it to a table's header,
- * each of its rows and their dividers, with the same [naturalWidth], so they share one width; a
- * window narrower than the table fills with it.
+ * Lays a table out across the reading column, the same span as the sheet behind it. Apply it to a
+ * table's header, each of its rows and their dividers, so they share one width; a window narrower
+ * than the column fills with it.
  */
-fun Modifier.tableWidth(naturalWidth: Dp = TableNaturalWidth): Modifier =
+fun Modifier.tableWidth(): Modifier =
     layout { measurable, constraints ->
         if (!constraints.hasBoundedWidth) {
             val placeable = measurable.measure(constraints)
@@ -63,7 +54,7 @@ fun Modifier.tableWidth(naturalWidth: Dp = TableNaturalWidth): Modifier =
                 placeable.height,
             ) { placeable.placeRelative(0, 0) }
         }
-        val span = tableSpan(constraints.maxWidth.toDp(), naturalWidth)
+        val span = tableSpan(constraints.maxWidth.toDp())
         val start = span.start.roundToPx()
         val width = span.width.roundToPx().coerceAtMost(constraints.maxWidth - start)
         val placeable = measurable.measure(constraints.copy(minWidth = width, maxWidth = width))
