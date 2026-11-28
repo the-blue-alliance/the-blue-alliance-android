@@ -63,6 +63,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.constrainHeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.offset
+import com.thebluealliance.android.domain.INFO_SEPARATOR
 import com.thebluealliance.android.domain.model.EventCOPRs
 import com.thebluealliance.android.domain.model.EventInsights
 import com.thebluealliance.android.domain.model.EventOPRs
@@ -382,7 +383,7 @@ private fun StatSelectorDialog(
             LazyColumn(modifier = Modifier.selectableGroup()) {
                 item {
                     StatTypeOption(
-                        label = "OPRs (OPR / DPR / CCWM)",
+                        label = "OPRs (OPR, DPR, CCWM)",
                         selected = currentSelection is StatType.StandardOPRs,
                         onClick = { onSelect(StatType.StandardOPRs) },
                     )
@@ -628,7 +629,7 @@ private fun parseInsightsData(jsonObject: JsonObject): List<InsightItem> {
                     val matchName = (value[2] as? JsonPrimitive)?.content ?: ""
                     items.add(InsightItem(formattedName, "$score ($matchName)"))
                 } else if (value.size == 3) {
-                    // Format as: event total / alliance avg / team avg
+                    // Format as: event total · alliance avg · team avg
                     val total = (value[0] as? JsonPrimitive)?.doubleOrNull ?: 0.0
                     val allianceAvg = (value[1] as? JsonPrimitive)?.doubleOrNull ?: 0.0
                     val teamAvg = (value[2] as? JsonPrimitive)?.doubleOrNull ?: 0.0
@@ -643,9 +644,11 @@ private fun parseInsightsData(jsonObject: JsonObject): List<InsightItem> {
                     items.add(
                         InsightItem(
                             formattedName,
-                            "$totalStr total / ${"%.2f".format(
-                                allianceAvg,
-                            )} alliance / ${"%.2f".format(teamAvg)} team",
+                            listOf(
+                                "$totalStr total",
+                                "%.2f alliance".format(allianceAvg),
+                                "%.2f team".format(teamAvg),
+                            ).joinToString(INFO_SEPARATOR),
                         ),
                     )
                 } else {
