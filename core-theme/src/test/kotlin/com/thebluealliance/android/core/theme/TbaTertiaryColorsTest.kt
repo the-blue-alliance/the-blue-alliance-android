@@ -38,10 +38,30 @@ class TbaTertiaryColorsTest {
     @Test
     fun `tertiary roles use standard tones of the TBA Blue palette`() {
         assertEquals(TbaPaletteTokens.Primary40, TbaLightColorTokens.Tertiary)
+        assertEquals(TbaPaletteTokens.Primary100, TbaLightColorTokens.OnTertiary)
         assertEquals(TbaPaletteTokens.Primary90, TbaLightColorTokens.TertiaryContainer)
+        assertEquals(TbaPaletteTokens.Primary30, TbaLightColorTokens.OnTertiaryContainer)
         assertEquals(TbaPaletteTokens.Primary80, TbaDarkColorTokens.Tertiary)
+        assertEquals(TbaPaletteTokens.Primary20, TbaDarkColorTokens.OnTertiary)
         assertEquals(TbaPaletteTokens.Primary30, TbaDarkColorTokens.TertiaryContainer)
         assertEquals(TbaPaletteTokens.Primary90, TbaDarkColorTokens.OnTertiaryContainer)
+    }
+
+    @Test
+    fun `tertiary fixed roles use standard tones of the TBA Blue palette in both modes`() {
+        listOf(
+            TbaPaletteTokens.Primary90 to
+                listOf(TbaLightColorTokens.TertiaryFixed, TbaDarkColorTokens.TertiaryFixed),
+            TbaPaletteTokens.Primary80 to
+                listOf(TbaLightColorTokens.TertiaryFixedDim, TbaDarkColorTokens.TertiaryFixedDim),
+            TbaPaletteTokens.Primary10 to
+                listOf(TbaLightColorTokens.OnTertiaryFixed, TbaDarkColorTokens.OnTertiaryFixed),
+            TbaPaletteTokens.Primary30 to
+                listOf(
+                    TbaLightColorTokens.OnTertiaryFixedVariant,
+                    TbaDarkColorTokens.OnTertiaryFixedVariant,
+                ),
+        ).forEach { (tone, roles) -> roles.forEach { assertEquals(tone, it) } }
     }
 
     @Test
