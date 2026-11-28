@@ -22,6 +22,8 @@ Highlight shapes (the hover, press and focus highlight of anything clickable):
 
 `paddedClickable` clips to the shape you pass; pick it by these rules.
 
+Menus that show a current item (year picker, section jump menus) use `SelectableMenuItem` inside `SelectableMenu`.
+
 Dashes and separators: " · " between pieces of info, " – " for ranges and score pairs, "—" only as
 `NO_VALUE`, and hyphens only inside a token or in server data. Team titles come from `teamLabel()`. See
 [STYLE_GUIDE.md](STYLE_GUIDE.md#dashes-and-separators).
