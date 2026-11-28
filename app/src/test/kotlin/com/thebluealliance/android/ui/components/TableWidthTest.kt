@@ -12,21 +12,16 @@ class TableWidthTest {
     }
 
     @Test
-    fun `a table narrower than the column keeps its own width at the column start`() {
+    fun `wide windows fill the reading column, with no gap to the sheet edge`() {
         // 1180dp panel: the 840dp column starts 170dp in.
-        assertEquals(TableSpan(170.dp, 720.dp), tableSpan(1180.dp))
-        assertEquals(TableSpan(170.dp, 512.dp), tableSpan(1180.dp, 512.dp))
+        assertEquals(TableSpan(170.dp, ReadingMaxWidth), tableSpan(1180.dp))
+        assertEquals(TableSpan(220.dp, ReadingMaxWidth), tableSpan(1280.dp))
     }
 
     @Test
-    fun `a table wider than the column is capped at the column`() {
-        assertEquals(TableSpan(170.dp, 840.dp), tableSpan(1180.dp, 1000.dp))
-    }
-
-    @Test
-    fun `between the table and column widths the table starts at the edge`() {
-        assertEquals(TableSpan(0.dp, 720.dp), tableSpan(800.dp))
-        assertEquals(TableSpan(0.dp, 800.dp), tableSpan(800.dp, 1000.dp))
+    fun `windows narrower than the column fill the window`() {
+        assertEquals(TableSpan(0.dp, 800.dp), tableSpan(800.dp))
+        assertEquals(TableSpan(0.dp, 840.dp), tableSpan(840.dp))
     }
 
     @Test

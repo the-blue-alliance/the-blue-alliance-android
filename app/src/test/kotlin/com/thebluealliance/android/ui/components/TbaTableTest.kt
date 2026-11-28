@@ -37,11 +37,10 @@ class TbaTableTest {
     }
 
     @Test
-    fun `columns that fit their weights stay weighted at the natural width`() {
+    fun `columns that fit their weights stay weighted across the reading column`() {
         val layout = tableColumnLayout(1024.dp, weights, List(3) { 40.dp }, frozenCount = 1)
         assertNull(layout.columnWidths)
         assertNull(layout.rowWidth)
-        assertEquals(TableNaturalWidth, layout.tableWidth)
     }
 
     @Test
@@ -60,10 +59,19 @@ class TbaTableTest {
     }
 
     @Test
-    fun `the band, rows and dividers share the table's one width`() {
+    fun `columns wider than the reading column scroll within it`() {
         val layout = tableColumnLayout(1024.dp, weights, List(3) { 300.dp }, 1)
-        assertEquals(924.dp, layout.tableWidth)
-        assertEquals(ReadingMaxWidth, tableSpan(1024.dp, layout.tableWidth).width)
+        assertEquals(List(3) { 300.dp }, layout.columnWidths)
+        // 840dp column: 300dp frozen + 12dp start padding leaves 528dp for 600dp + 12dp.
+        assertEquals(612.dp, layout.rowWidth)
+    }
+
+    @Test
+    fun `columns that fit the reading column share it without scrolling`() {
+        val minWidths = listOf(100.dp, 300.dp, 300.dp)
+        val layout = tableColumnLayout(1024.dp, weights, minWidths, 1)
+        assertNull(layout.rowWidth)
+        assertEquals(816f, layout.columnWidths!!.sumOf { it.value.toDouble() }.toFloat(), 0.01f)
     }
 
     @Test

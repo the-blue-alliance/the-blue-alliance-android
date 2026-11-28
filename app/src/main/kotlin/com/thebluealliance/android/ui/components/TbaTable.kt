@@ -94,20 +94,16 @@ fun tableValue(value: String?): String = value ?: NO_VALUE
 /** What activating a team cell, or a row that opens its team, does: read after the number. */
 fun viewTeamClickLabel(teamKey: String): String = "View team ${teamKey.teamNumber}"
 
-/**
- * Column widths, null when weighted; the side-scrolling row width, null when rows fit; and the
- * width the table needs, for [tableWidth].
- */
+/** Column widths, null when weighted, and the side-scrolling row width, null when rows fit. */
 internal data class TableColumnLayout(
     val columnWidths: List<Dp>?,
     val rowWidth: Dp?,
-    val tableWidth: Dp,
 )
 
 /**
- * Lays [weights] columns out within a [windowWidth]-wide window. The table needs its natural
- * width, or more when its columns' [minWidths] do, and gets that capped at the reading column.
- * Columns that don't fit even then scroll sideways, all but the first [frozenCount].
+ * Lays [weights] columns out within a [windowWidth]-wide window, across the reading column (see
+ * [tableSpan]). Columns whose [minWidths] don't fit even then scroll sideways, all but the first
+ * [frozenCount].
  */
 internal fun tableColumnLayout(
     windowWidth: Dp,
@@ -115,9 +111,7 @@ internal fun tableColumnLayout(
     minWidths: List<Dp>,
     frozenCount: Int,
 ): TableColumnLayout {
-    val tableWidth =
-        maxOf(TableNaturalWidth, minWidths.fold(TableRowPadding * 2) { a, b -> a + b })
-    val viewport = tableSpan(windowWidth, tableWidth).width
+    val viewport = tableSpan(windowWidth).width
     val columnWidths =
         fitColumnWidths(
             (viewport - TableRowPadding * 2).value,
@@ -131,7 +125,7 @@ internal fun tableColumnLayout(
             TableRowPadding.value,
             frozenCount = frozenCount,
         )
-    return TableColumnLayout(columnWidths?.map { it.dp }, rowWidth?.dp, tableWidth)
+    return TableColumnLayout(columnWidths?.map { it.dp }, rowWidth?.dp)
 }
 
 /** Sideways scrolling shared by the header and every row when the columns overflow. */
@@ -142,16 +136,15 @@ data class TableRowScroll internal constructor(
 )
 
 /**
- * One laid-out table: its column [weights], their fitted [columnWidths] (null when weighted), the
- * [rowScroll] its rows share when they overflow, and the [tableWidth] its band, rows and dividers
- * all take.
+ * One laid-out table: its column [weights], their fitted [columnWidths] (null when weighted), and
+ * the [rowScroll] its rows share when they overflow. Its band, rows and dividers all take
+ * [tableWidth].
  */
 @Stable
 data class TableScope internal constructor(
     val weights: List<Float>,
     val columnWidths: List<Dp>?,
     val rowScroll: TableRowScroll?,
-    val tableWidth: Dp,
 ) {
     /** Sizes column [index] of [row]: its weight, or its fitted width. */
     fun Modifier.tableColumn(
@@ -179,7 +172,7 @@ enum class TableHeaderFocus {
 
 /**
  * The house data table: a sticky [header] over the [rows], in a list as wide as the window with
- * the table at the reading column's start edge. [minWidths], one per column, widen columns whose
+ * the table across the reading column. [minWidths], one per column, widen columns whose
  * words would otherwise break, and scroll the rows sideways, all but the first [frozenColumns],
  * when even that doesn't fit.
  */
@@ -203,7 +196,7 @@ fun TbaTable(
         // The frozen columns stay put, so every scrolled value keeps its row's name beside it.
         val cueColor = MaterialTheme.colorScheme.scrim.copy(alpha = 0.24f)
         val rowScroll = layout.rowWidth?.let { TableRowScroll(sideScroll, it, cueColor) }
-        val table = TableScope(weights, layout.columnWidths, rowScroll, layout.tableWidth)
+        val table = TableScope(weights, layout.columnWidths, rowScroll)
         val focusOrder = rememberStickyHeaderFocusOrder()
         LazyColumn(
             state = listState,
@@ -290,12 +283,12 @@ fun TableScope.TableRow(
 }
 
 /**
- * The header band's look: [naturalWidth] wide like the rows beneath it, the brand blue, and a hit
+ * The header band's look: as wide as the rows beneath it ([tableWidth]), the brand blue, and a hit
  * target that keeps input on its plain labels from reaching the row scrolled under it.
  */
-fun Modifier.tableHeaderBand(naturalWidth: Dp = TableNaturalWidth): Modifier =
+fun Modifier.tableHeaderBand(): Modifier =
     this
-        .tableWidth(naturalWidth)
+        .tableWidth()
         .blocksRowsBeneath()
         .background(BrandHeaderContainer)
 
@@ -311,7 +304,7 @@ fun TableScope.TableHeaderBand(
 ) {
     BrandFocusRing(BrandHeaderContainer) {
         TableRow(
-            modifier = Modifier.tableHeaderBand(tableWidth),
+            modifier = Modifier.tableHeaderBand(),
             contentModifier = Modifier.height(IntrinsicSize.Min),
             verticalPadding = verticalPadding,
             frozen = frozen,

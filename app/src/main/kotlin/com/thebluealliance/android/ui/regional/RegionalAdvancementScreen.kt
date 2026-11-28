@@ -307,7 +307,7 @@ private fun TableScope.RegionalRankingRow(
             qualified = advancementLabel(ranking.advancementMethod),
             strings = strings,
         )
-    Column(modifier = Modifier.tableWidth(tableWidth)) {
+    Column(modifier = Modifier.tableWidth()) {
         TableRow(
             modifier =
                 Modifier
