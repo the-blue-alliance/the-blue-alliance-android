@@ -138,7 +138,7 @@ class TeamTrackerPreferences(
 
     // Upcoming event (when no active event)
 
-    /** Pipe-separated list of "Date — Name" strings for all upcoming events. */
+    /** Pipe-separated list of "Date · Name" strings for all upcoming events. */
     var upcomingEvents: String
         get() = prefs.getString(KEY_UPCOMING_EVENTS, "") ?: ""
         set(value) = put { putString(KEY_UPCOMING_EVENTS, value) }
