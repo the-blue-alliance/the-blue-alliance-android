@@ -57,6 +57,25 @@ class EventInsightsTabLogicTest {
     }
 
     @Test
+    fun `three part rows show middots and read commas`() {
+        val data =
+            JsonObject(
+                mapOf(
+                    "auto_points" to
+                        JsonArray(
+                            listOf(JsonPrimitive(1200), JsonPrimitive(25.5), JsonPrimitive(8.5)),
+                        ),
+                ),
+            )
+        val item = parseInsightsData(data).single()
+        assertEquals("1200 total · 25.50 alliance · 8.50 team", item.value)
+        assertEquals(
+            "Auto Points, 1200 total, 25.50 alliance, 8.50 team",
+            insightRowDescription(item),
+        )
+    }
+
+    @Test
     fun `other rows read their visible value`() {
         val data = JsonObject(mapOf("average_score" to JsonPrimitive(97.5)))
         assertEquals(

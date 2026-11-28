@@ -388,7 +388,7 @@ private fun InsightsView(
                     modifier =
                         Modifier
                             .fillMaxWidth()
-                            .semantics(mergeDescendants = true) {
+                            .clearAndSetSemantics {
                                 contentDescription = insightRowDescription(insight)
                             }.padding(16.dp),
                     verticalAlignment = Alignment.CenterVertically,
@@ -469,14 +469,17 @@ internal fun parseInsightsData(jsonObject: JsonObject): List<InsightItem> {
                         } else {
                             "%.2f".format(total)
                         }
+                    val parts =
+                        listOf(
+                            "$totalStr total",
+                            "%.2f alliance".format(allianceAvg),
+                            "%.2f team".format(teamAvg),
+                        )
                     items.add(
                         InsightItem(
-                            formattedName,
-                            listOf(
-                                "$totalStr total",
-                                "%.2f alliance".format(allianceAvg),
-                                "%.2f team".format(teamAvg),
-                            ).joinToString(INFO_SEPARATOR),
+                            name = formattedName,
+                            value = parts.joinToString(INFO_SEPARATOR),
+                            spokenValue = parts.joinToString(", "),
                         ),
                     )
                 } else {
