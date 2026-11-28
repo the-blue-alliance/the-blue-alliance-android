@@ -1,6 +1,10 @@
 package com.thebluealliance.android.ui.events.detail.tabs
 
+import com.thebluealliance.android.domain.model.EventCOPRs
+import com.thebluealliance.android.domain.model.EventInsights
+import com.thebluealliance.android.domain.model.EventOPRs
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertNotEquals
 import org.junit.jupiter.api.Test
 
 class EventInsightsTabLogicTest {
@@ -26,5 +30,111 @@ class EventInsightsTabLogicTest {
             "Team 254, Total Auto Points 12.35",
             coprRowDescription("254", "Total Auto Points", 12.345678),
         )
+    }
+
+    private val coprStats = listOf("Hub Second Active Shift Count", "autoTowerPoints")
+
+    @Test
+    fun `menu offers the three views then each component opr`() {
+        assertEquals(
+            listOf(
+                StatType.StandardOPRs,
+                StatType.QualInsights,
+                StatType.PlayoffInsights,
+                StatType.COPR("Hub Second Active Shift Count"),
+                StatType.COPR("autoTowerPoints"),
+            ),
+            statTypeOptions(coprStats),
+        )
+    }
+
+    @Test
+    fun `menu offers the three views when there are no component oprs`() {
+        assertEquals(
+            listOf(StatType.StandardOPRs, StatType.QualInsights, StatType.PlayoffInsights),
+            statTypeOptions(emptyList()),
+        )
+    }
+
+    @Test
+    fun `view labels are sentence case and component oprs keep their names`() {
+        assertEquals(
+            listOf(
+                "OPRs",
+                "Qual insights",
+                "Playoff insights",
+                "Hub Second Active Shift Count",
+                "autoTowerPoints",
+            ),
+            statTypeOptions(coprStats).map(::statTypeLabel),
+        )
+    }
+
+    @Test
+    fun `a component opr named like a fixed view is a different view`() {
+        // The menu marks by view, not label, so this COPR and OPRs are never both marked.
+        assertNotEquals(StatType.StandardOPRs, StatType.COPR(statTypeLabel(StatType.StandardOPRs)))
+    }
+
+    @Test
+    fun `tab opens on oprs when there are any`() {
+        assertEquals(
+            StatType.StandardOPRs,
+            defaultStatType(
+                EventOPRs(oprs = mapOf("frc254" to 1.0)),
+                EventCOPRs(mapOf("autoTowerPoints" to mapOf("frc254" to 1.0))),
+                EventInsights(qual = "{}"),
+            ),
+        )
+    }
+
+    @Test
+    fun `tab opens on qual insights without oprs`() {
+        assertEquals(
+            StatType.QualInsights,
+            defaultStatType(EventOPRs(), null, EventInsights("{}", "{}")),
+        )
+    }
+
+    @Test
+    fun `tab opens on playoff insights without oprs or qual insights`() {
+        assertEquals(
+            StatType.PlayoffInsights,
+            defaultStatType(null, null, EventInsights(playoff = "{}")),
+        )
+    }
+
+    @Test
+    fun `tab opens on the first component opr with nothing else`() {
+        assertEquals(
+            StatType.COPR("autoTowerPoints"),
+            defaultStatType(
+                null,
+                EventCOPRs(mapOf("autoTowerPoints" to mapOf("frc254" to 1.0))),
+                null,
+            ),
+        )
+    }
+
+    @Test
+    fun `tab opens on the first component opr in menu order`() {
+        assertEquals(
+            StatType.COPR("autoTowerPoints"),
+            defaultStatType(
+                null,
+                EventCOPRs(
+                    linkedMapOf(
+                        "totalPoints" to mapOf("frc254" to 1.0),
+                        "autoTowerPoints" to mapOf("frc254" to 1.0),
+                    ),
+                ),
+                null,
+            ),
+        )
+    }
+
+    @Test
+    fun `tab opens on oprs with no data at all`() {
+        assertEquals(StatType.StandardOPRs, defaultStatType(null, null, null))
     }
 }

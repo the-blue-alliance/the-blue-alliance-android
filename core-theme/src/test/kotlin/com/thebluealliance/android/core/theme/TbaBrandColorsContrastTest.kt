@@ -17,8 +17,9 @@ class TbaBrandColorsContrastTest {
     }
 
     @Test
-    fun `OnBlue meets AA on Blue and HeaderBlue`() {
+    fun `OnBlue meets AA on Blue, BandBlue and HeaderBlue`() {
         assertTrue(contrast(TbaBrandColors.OnBlue, TbaBrandColors.Blue) >= 4.5f)
+        assertTrue(contrast(TbaBrandColors.OnBlue, TbaBrandColors.BandBlue) >= 4.5f)
         assertTrue(contrast(TbaBrandColors.OnBlue, TbaBrandColors.HeaderBlue) >= 4.5f)
     }
 
@@ -32,5 +33,17 @@ class TbaBrandColorsContrastTest {
     fun `OnBlueOutline meets non-text contrast on Blue`() {
         val ratio = contrast(TbaBrandColors.OnBlueOutline, TbaBrandColors.Blue)
         assertTrue(ratio >= 3f, "OnBlueOutline on Blue is $ratio:1")
+    }
+
+    @Test
+    fun `OnBlueOutline meets non-text contrast on BandBlue`() {
+        val ratio = contrast(TbaBrandColors.OnBlueOutline, TbaBrandColors.BandBlue)
+        assertTrue(ratio >= 3f, "OnBlueOutline on BandBlue is $ratio:1")
+    }
+
+    @Test
+    fun `BandBlue is a visible step from Blue and HeaderBlue`() {
+        assertTrue(contrast(TbaBrandColors.BandBlue, TbaBrandColors.Blue) > 1.1f)
+        assertTrue(contrast(TbaBrandColors.BandBlue, TbaBrandColors.HeaderBlue) > 1.1f)
     }
 }
