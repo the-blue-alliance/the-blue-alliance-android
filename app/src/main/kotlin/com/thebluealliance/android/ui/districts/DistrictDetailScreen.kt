@@ -4,8 +4,10 @@ import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -22,14 +24,12 @@ import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.pluralStringResource
-import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.thebluealliance.android.R
@@ -44,13 +44,22 @@ import com.thebluealliance.android.ui.common.TouchPullToRefreshBox
 import com.thebluealliance.android.ui.common.rememberQuantityStrings
 import com.thebluealliance.android.ui.components.EventRow
 import com.thebluealliance.android.ui.components.ReadingWidthBox
+import com.thebluealliance.android.ui.components.ScreenContentWindowInsets
 import com.thebluealliance.android.ui.components.SectionHeader
 import com.thebluealliance.android.ui.components.SectionHeaderInfo
 import com.thebluealliance.android.ui.components.TBATab
 import com.thebluealliance.android.ui.components.TBATabRow
 import com.thebluealliance.android.ui.components.TBATopAppBar
+import com.thebluealliance.android.ui.components.TableColumnGutter
+import com.thebluealliance.android.ui.components.TableHeaderBand
+import com.thebluealliance.android.ui.components.TableHeaderFocus
 import com.thebluealliance.android.ui.components.TableHeaderLabel
+import com.thebluealliance.android.ui.components.TableRankCell
+import com.thebluealliance.android.ui.components.TableRow
 import com.thebluealliance.android.ui.components.TableRowDivider
+import com.thebluealliance.android.ui.components.TableScope
+import com.thebluealliance.android.ui.components.TableValueCell
+import com.thebluealliance.android.ui.components.TbaTable
 import com.thebluealliance.android.ui.components.TooltipIconButton
 import com.thebluealliance.android.ui.components.TopBarAction
 import com.thebluealliance.android.ui.components.TopBarYearPicker
@@ -58,11 +67,12 @@ import com.thebluealliance.android.ui.components.handCursor
 import com.thebluealliance.android.ui.components.pageBackground
 import com.thebluealliance.android.ui.components.pagerPageFocus
 import com.thebluealliance.android.ui.components.rememberStickyHeaderFocusOrder
+import com.thebluealliance.android.ui.components.rememberTableTextWidths
 import com.thebluealliance.android.ui.components.returnsFocus
 import com.thebluealliance.android.ui.components.stickyHeaderFocusOrder
 import com.thebluealliance.android.ui.components.tabOrderedStickyHeader
-import com.thebluealliance.android.ui.components.tableHeaderBand
 import com.thebluealliance.android.ui.components.tableRankLabel
+import com.thebluealliance.android.ui.components.tableValue
 import com.thebluealliance.android.ui.components.tableWidth
 import com.thebluealliance.android.ui.components.verticalScrollbar
 import com.thebluealliance.android.ui.components.viewTeamClickLabel
@@ -88,15 +98,21 @@ fun DistrictDetailScreen(
     onNavigateToTeam: (String) -> Unit,
     onNavigateToSearch: () -> Unit,
     viewModel: DistrictDetailViewModel,
+    initialTab: DistrictDetailTab = DistrictDetailTab.EVENTS,
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val isRefreshing by viewModel.isRefreshing.collectAsStateWithLifecycle()
     val selectedYear by viewModel.selectedYear.collectAsStateWithLifecycle()
     val availableYears by viewModel.availableYears.collectAsStateWithLifecycle()
-    val pagerState = rememberPagerState(pageCount = { DistrictDetailTab.entries.size })
+    val pagerState =
+        rememberPagerState(
+            initialPage = initialTab.ordinal,
+            pageCount = { DistrictDetailTab.entries.size },
+        )
     val coroutineScope = rememberCoroutineScope()
 
     Scaffold(
+        contentWindowInsets = ScreenContentWindowInsets,
         topBar = {
             Column {
                 TBATopAppBar(
@@ -331,139 +347,173 @@ private fun RankingsTab(
         return
     }
     val strings = rememberQuantityStrings()
-    val scrollbarState = rememberLazyListState()
-    LazyColumn(
-        state = scrollbarState,
-        modifier = Modifier.fillMaxSize().verticalScrollbar(scrollbarState, innerPadding),
+    val minWidths = districtColumnMinWidths(rankings)
+    TbaTable(
+        weights = DISTRICT_COLUMN_WEIGHTS,
+        minWidths = minWidths,
+        frozenColumns = DISTRICT_FROZEN_COLUMNS,
         contentPadding = innerPadding,
-    ) {
-        stickyHeader {
-            Row(
-                modifier =
-                    Modifier
-                        .tableHeaderBand()
-                        .padding(horizontal = 16.dp, vertical = 8.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                TableHeaderLabel(
-                    text = "Rank",
-                    textAlign = TextAlign.Center,
-                    modifier = Modifier.weight(0.10f),
-                )
-                TableHeaderLabel(
-                    text = "Team",
-                    textAlign = TextAlign.Center,
-                    modifier = Modifier.weight(0.15f),
-                )
-                TableHeaderLabel(
-                    text = "Event\n1",
-                    textAlign = TextAlign.Center,
-                    modifier = Modifier.weight(0.15f),
-                )
-                TableHeaderLabel(
-                    text = "Event\n2",
-                    textAlign = TextAlign.Center,
-                    modifier = Modifier.weight(0.15f),
-                )
-                TableHeaderLabel(
-                    text = "DCMP",
-                    textAlign = TextAlign.Center,
-                    modifier = Modifier.weight(0.15f),
-                )
-                TableHeaderLabel(
-                    text = "Rookie\nBonus",
-                    textAlign = TextAlign.Center,
-                    modifier = Modifier.weight(0.15f),
-                )
-                TableHeaderLabel(
-                    text = "Total\nPoints",
-                    textAlign = TextAlign.Center,
-                    modifier = Modifier.weight(0.15f),
-                )
-            }
-        }
-
+        headerFocus = TableHeaderFocus.None,
+        header = { DistrictRankingsHeader() },
+    ) { table ->
         items(rankings, key = { "${it.districtKey}_${it.teamKey}" }) { ranking ->
-            val eventPoints =
-                ranking.eventPoints
-                    .filterNot { it.districtCmp }
-                    .map { it.total.toInt() }
-            val event1Points = eventPoints.getOrNull(0)
-            val event2Points = eventPoints.getOrNull(1)
-            val dcmpPoints = dcmpPoints(ranking.eventPoints)
-            val rookieBonus = ranking.rookieBonus.toInt()
-            val pointTotal = ranking.pointTotal.toInt()
-            val description =
-                districtRowDescription(
-                    rank = ranking.rank,
-                    teamNumber = ranking.teamKey.teamNumber,
-                    event1 = event1Points,
-                    event2 = event2Points,
-                    dcmp = dcmpPoints,
-                    rookieBonus = rookieBonus,
-                    total = pointTotal,
-                    strings = strings,
-                )
+            table.DistrictRankingRow(
+                ranking = ranking,
+                onNavigateToTeam = onNavigateToTeam,
+                strings = strings,
+            )
+        }
+    }
+}
 
-            Row(
-                modifier =
-                    Modifier
-                        .tableWidth()
-                        .returnsFocus()
-                        .handCursor()
-                        .clickable(
-                            onClickLabel = viewTeamClickLabel(ranking.teamKey),
-                        ) {
-                            onNavigateToTeam(ranking.teamKey)
-                        }.semantics { contentDescription = description }
-                        .padding(horizontal = 16.dp, vertical = 12.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Text(
-                    text = tableRankLabel(ranking.rank),
-                    style = MaterialTheme.typography.labelLarge,
-                    textAlign = TextAlign.Center,
-                    modifier = Modifier.weight(0.10f).clearAndSetSemantics {},
+/** Rank, Team, Event 1, Event 2, DCMP, Rookie bonus, Total points. */
+private val DISTRICT_COLUMN_WEIGHTS = listOf(0.10f, 0.15f, 0.15f, 0.15f, 0.15f, 0.15f, 0.15f)
+
+/** Rank and Team, which stay put while a row's other columns scroll sideways. */
+private const val DISTRICT_FROZEN_COLUMNS = 2
+
+private val DISTRICT_HEADER_LABELS =
+    listOf("Rank", "Team", "Event 1", "Event 2", "DCMP", "Rookie bonus", "Total points")
+
+/** A ranking's cell values, in column order after Rank and Team; null is an empty cell. */
+private data class DistrictRowValues(
+    val event1: Int?,
+    val event2: Int?,
+    val dcmp: Int?,
+    val rookieBonus: Int,
+    val total: Int,
+)
+
+private fun districtRowValues(ranking: DistrictRanking): DistrictRowValues {
+    val eventPoints = ranking.eventPoints.filterNot { it.districtCmp }.map { it.total.toInt() }
+    return DistrictRowValues(
+        event1 = eventPoints.getOrNull(0),
+        event2 = eventPoints.getOrNull(1),
+        dcmp = dcmpPoints(ranking.eventPoints),
+        rookieBonus = ranking.rookieBonus.toInt(),
+        total = ranking.pointTotal.toInt(),
+    )
+}
+
+private fun rookieBonusLabel(rookieBonus: Int): String? =
+    rookieBonus
+        .takeIf {
+            it > 0
+        }?.let { "+$it" }
+
+/**
+ * Narrowest each column can be without breaking a header word or any row's value, at the current
+ * font scale.
+ */
+@Composable
+private fun districtColumnMinWidths(rankings: List<DistrictRanking>): List<Dp> {
+    val widths = rememberTableTextWidths()
+    val strings = rememberQuantityStrings()
+    val typography = MaterialTheme.typography
+    return remember(rankings, typography, widths, strings) {
+        val rows = rankings.map(::districtRowValues)
+
+        fun points(values: List<Int?>) = values.map { it?.toString() ?: NO_VALUE } + NO_VALUE
+        val values =
+            listOf(
+                widths.widestValue(rankings.map { tableRankLabel(it.rank) }, typography.labelLarge),
+                widths.widestValue(rankings.map { it.teamKey.teamNumber }, typography.titleMedium),
+                widths.widestValue(points(rows.map { it.event1 }), typography.bodyMedium),
+                widths.widestValue(points(rows.map { it.event2 }), typography.bodyMedium),
+                widths.widestValue(points(rows.map { it.dcmp }), typography.bodyMedium),
+                widths.widestValue(
+                    rows.map { tableValue(rookieBonusLabel(it.rookieBonus)) },
+                    typography.bodyMedium,
+                ),
+                widths.widestValue(
+                    rows.map { strings.get(R.plurals.points_short, it.total) },
+                    typography.labelLarge,
+                ),
+            )
+        values.mapIndexed { i, value ->
+            maxOf(widths.widestWord(DISTRICT_HEADER_LABELS[i], typography.titleSmall), value) +
+                TableColumnGutter * 2
+        }
+    }
+}
+
+@Composable
+private fun TableScope.DistrictRankingsHeader() {
+    @Composable
+    fun RowScope.label(index: Int) {
+        TableHeaderLabel(
+            text = DISTRICT_HEADER_LABELS[index],
+            modifier = Modifier.tableColumn(this, index).padding(horizontal = TableColumnGutter),
+        )
+    }
+    TableHeaderBand(
+        verticalPadding = 12.dp,
+        frozen = { (0 until DISTRICT_FROZEN_COLUMNS).forEach { label(it) } },
+    ) {
+        (DISTRICT_FROZEN_COLUMNS until DISTRICT_HEADER_LABELS.size).forEach { label(it) }
+    }
+}
+
+@Composable
+private fun TableScope.DistrictRankingRow(
+    ranking: DistrictRanking,
+    onNavigateToTeam: (String) -> Unit,
+    strings: QuantityStrings,
+) {
+    val row = districtRowValues(ranking)
+    val description =
+        districtRowDescription(
+            rank = ranking.rank,
+            teamNumber = ranking.teamKey.teamNumber,
+            event1 = row.event1,
+            event2 = row.event2,
+            dcmp = row.dcmp,
+            rookieBonus = row.rookieBonus,
+            total = row.total,
+            strings = strings,
+        )
+    Column(modifier = Modifier.tableWidth(tableWidth)) {
+        TableRow(
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = 48.dp)
+                    .returnsFocus()
+                    .handCursor()
+                    .clickable(onClickLabel = viewTeamClickLabel(ranking.teamKey)) {
+                        onNavigateToTeam(ranking.teamKey)
+                    }
+                    // The cells clear their own semantics, so the row reads as one stop with
+                    // column names.
+                    .semantics { contentDescription = description },
+            frozen = {
+                TableRankCell(ranking.rank, Modifier.tableColumn(this, 0))
+                TableValueCell(
+                    value = ranking.teamKey.teamNumber,
+                    style = MaterialTheme.typography.titleMedium,
+                    modifier = Modifier.tableColumn(this, 1),
                 )
-                Text(
-                    text = ranking.teamKey.teamNumber,
-                    style = MaterialTheme.typography.bodyLarge,
-                    textAlign = TextAlign.Center,
-                    modifier = Modifier.weight(0.15f).clearAndSetSemantics {},
-                )
-                Text(
-                    text = event1Points?.toString() ?: NO_VALUE,
+            },
+        ) {
+            listOf(row.event1, row.event2, row.dcmp).forEachIndexed { i, points ->
+                TableValueCell(
+                    value = points?.toString(),
                     style = MaterialTheme.typography.bodyMedium,
-                    textAlign = TextAlign.Center,
-                    modifier = Modifier.weight(0.15f).clearAndSetSemantics {},
-                )
-                Text(
-                    text = event2Points?.toString() ?: NO_VALUE,
-                    style = MaterialTheme.typography.bodyMedium,
-                    textAlign = TextAlign.Center,
-                    modifier = Modifier.weight(0.15f).clearAndSetSemantics {},
-                )
-                Text(
-                    text = dcmpPoints?.toString() ?: NO_VALUE,
-                    style = MaterialTheme.typography.bodyMedium,
-                    textAlign = TextAlign.Center,
-                    modifier = Modifier.weight(0.15f).clearAndSetSemantics {},
-                )
-                Text(
-                    text = if (rookieBonus > 0) "+$rookieBonus" else NO_VALUE,
-                    style = MaterialTheme.typography.bodyMedium,
-                    textAlign = TextAlign.Center,
-                    modifier = Modifier.weight(0.15f).clearAndSetSemantics {},
-                )
-                Text(
-                    text = pluralStringResource(R.plurals.points_short, pointTotal, pointTotal),
-                    style = MaterialTheme.typography.labelLarge,
-                    textAlign = TextAlign.Center,
-                    modifier = Modifier.weight(0.15f).clearAndSetSemantics {},
+                    modifier = Modifier.tableColumn(this, 2 + i),
                 )
             }
-            TableRowDivider(modifier = Modifier.tableWidth())
+            TableValueCell(
+                value = rookieBonusLabel(row.rookieBonus),
+                style = MaterialTheme.typography.bodyMedium,
+                modifier = Modifier.tableColumn(this, 5),
+            )
+            TableValueCell(
+                value = pluralStringResource(R.plurals.points_short, row.total, row.total),
+                style = MaterialTheme.typography.labelLarge,
+                modifier = Modifier.tableColumn(this, 6),
+            )
         }
+        TableRowDivider()
     }
 }
 
