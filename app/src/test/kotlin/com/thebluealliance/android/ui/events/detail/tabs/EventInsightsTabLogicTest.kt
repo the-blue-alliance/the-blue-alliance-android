@@ -4,6 +4,7 @@ import com.thebluealliance.android.domain.model.EventCOPRs
 import com.thebluealliance.android.domain.model.EventInsights
 import com.thebluealliance.android.domain.model.EventOPRs
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertNotEquals
 import org.junit.jupiter.api.Test
 
 class EventInsightsTabLogicTest {
@@ -29,11 +30,6 @@ class EventInsightsTabLogicTest {
             "Team 254, Total Auto Points 12.35",
             coprRowDescription("254", "Total Auto Points", 12.345678),
         )
-    }
-
-    @Test
-    fun `team cells name the team they open by number`() {
-        assertEquals("View team 254", teamCellClickLabel("frc254"))
     }
 
     private val coprStats = listOf("Hub Second Active Shift Count", "autoTowerPoints")
@@ -70,33 +66,14 @@ class EventInsightsTabLogicTest {
                 "Hub Second Active Shift Count",
                 "autoTowerPoints",
             ),
-            statTypeMenuEntries(statTypeOptions(coprStats)).map { it.label },
+            statTypeOptions(coprStats).map(::statTypeLabel),
         )
     }
 
     @Test
-    fun `menu marks only the current view`() {
-        val entries = statTypeMenuEntries(statTypeOptions(coprStats))
-        val current = statTypeLabel(StatType.COPR("autoTowerPoints"))
-        assertEquals(
-            listOf("autoTowerPoints"),
-            entries
-                .filter {
-                    isCurrentStatEntry(it, current)
-                }.map { it.label },
-        )
-    }
-
-    @Test
-    fun `picking an entry selects its view`() {
-        val options = statTypeOptions(coprStats)
-        val entries = statTypeMenuEntries(options)
-        options.forEachIndexed {
-            index,
-            type,
-            ->
-            assertEquals(type, statTypeForEntry(options, entries[index]))
-        }
+    fun `a component opr named like a fixed view is a different view`() {
+        // The menu marks by view, not label, so this COPR and OPRs are never both marked.
+        assertNotEquals(StatType.StandardOPRs, StatType.COPR(statTypeLabel(StatType.StandardOPRs)))
     }
 
     @Test
@@ -134,6 +111,23 @@ class EventInsightsTabLogicTest {
             defaultStatType(
                 null,
                 EventCOPRs(mapOf("autoTowerPoints" to mapOf("frc254" to 1.0))),
+                null,
+            ),
+        )
+    }
+
+    @Test
+    fun `tab opens on the first component opr in menu order`() {
+        assertEquals(
+            StatType.COPR("autoTowerPoints"),
+            defaultStatType(
+                null,
+                EventCOPRs(
+                    linkedMapOf(
+                        "totalPoints" to mapOf("frc254" to 1.0),
+                        "autoTowerPoints" to mapOf("frc254" to 1.0),
+                    ),
+                ),
                 null,
             ),
         )
