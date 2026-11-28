@@ -53,6 +53,7 @@ import androidx.glance.text.TextDecoration
 import androidx.glance.text.TextStyle
 import androidx.glance.unit.ColorProvider
 import com.thebluealliance.android.R
+import com.thebluealliance.android.domain.teamLabel
 import com.thebluealliance.android.ui.theme.TbaDarkColorScheme
 import com.thebluealliance.android.ui.theme.TbaLightColorScheme
 import com.thebluealliance.android.util.teamNumber
@@ -234,16 +235,7 @@ class TeamTrackingWidget : GlanceAppWidget() {
         }
 
         val teamLabel: String
-            get() =
-                if (teamNumber.isNotEmpty()) {
-                    if (teamNickname.isNotEmpty()) {
-                        "$teamNumber \u2014 $teamNickname"
-                    } else {
-                        "Team $teamNumber"
-                    }
-                } else {
-                    "Team Tracker"
-                }
+            get() = widgetTeamLabel(teamNumber, teamNickname)
 
         /** Last match brief summary for when there's no next match. */
         val lastMatchBrief: String?
@@ -254,7 +246,7 @@ class TeamTrackingWidget : GlanceAppWidget() {
                 ) {
                     return null
                 }
-                return "Last: $lastMatchLabel $lastRedScore-$lastBlueScore"
+                return "Last: $lastMatchLabel $lastRedScore – $lastBlueScore"
             }
 
         /** Subtitle line: "record at event", "record", "event", or "Upcoming/No events". */
@@ -704,7 +696,7 @@ class TeamTrackingWidget : GlanceAppWidget() {
                     )
                     Spacer(modifier = GlanceModifier.defaultWeight())
                     Text(
-                        text = "${data.lastRedScore}-${data.lastBlueScore}",
+                        text = "${data.lastRedScore} – ${data.lastBlueScore}",
                         style =
                             TextStyle(
                                 color = GlanceTheme.colors.onSurface,
@@ -1391,4 +1383,19 @@ private fun tbaWidgetColors(): ColorProviders =
         DynamicThemeColorProviders
     } else {
         ColorProviders(light = TbaLightColorScheme, dark = TbaDarkColorScheme)
+    }
+
+/** The widget header: "254 · The Cheesy Poofs", "Team 254" without a nickname, "Team tracker" unset. */
+internal fun widgetTeamLabel(
+    teamNumber: String,
+    teamNickname: String,
+): String =
+    if (teamNumber.isNotBlank()) {
+        if (teamNickname.isNotBlank()) {
+            teamLabel(teamNumber, teamNickname)
+        } else {
+            "Team $teamNumber"
+        }
+    } else {
+        "Team tracker"
     }

@@ -38,12 +38,14 @@ import com.thebluealliance.android.ui.common.TouchPullToRefreshBox
 import com.thebluealliance.android.ui.common.shareTbaUrl
 import com.thebluealliance.android.ui.components.LocalMatchDetailPaneHost
 import com.thebluealliance.android.ui.components.NotificationPreferencesSheet
+import com.thebluealliance.android.ui.components.ScreenContentWindowInsets
 import com.thebluealliance.android.ui.components.TBATab
 import com.thebluealliance.android.ui.components.TBATabRow
 import com.thebluealliance.android.ui.components.TBATopAppBar
 import com.thebluealliance.android.ui.components.TooltipIconButton
 import com.thebluealliance.android.ui.components.TopBarAction
 import com.thebluealliance.android.ui.components.TopBarTitle
+import com.thebluealliance.android.ui.components.detailOverflowActions
 import com.thebluealliance.android.ui.components.handCursor
 import com.thebluealliance.android.ui.components.notificationPreferencesAction
 import com.thebluealliance.android.ui.components.pageBackground
@@ -69,7 +71,7 @@ enum class EventDetailTab(
     MATCHES({ "Matches" }),
     ALLIANCES({ "Alliances" }),
     INSIGHTS({ "Insights" }),
-    ADVANCEMENT_POINTS({ if (it?.district != null) "District Points" else "Regional Points" }),
+    ADVANCEMENT_POINTS({ if (it?.district != null) "District points" else "Regional points" }),
     AWARDS({ "Awards" }),
 }
 
@@ -83,6 +85,7 @@ fun EventDetailScreen(
     onNavigateToTeamEvent: (teamKey: String, eventKey: String) -> Unit = { _, _ -> },
     onNavigateToDistrict: (districtKey: String) -> Unit = {},
     onNavigateToPitMap: (eventKey: String, highlightedTeamKeys: List<String>) -> Unit = { _, _ -> },
+    onNavigateToSearch: () -> Unit = {},
     initialTab: EventDetailTab = EventDetailTab.INFO,
     viewModel: EventDetailViewModel,
 ) {
@@ -162,6 +165,7 @@ fun EventDetailScreen(
     }
 
     Scaffold(
+        contentWindowInsets = ScreenContentWindowInsets,
         topBar = {
             Column {
                 TBATopAppBar(
@@ -211,7 +215,7 @@ fun EventDetailScreen(
                             )
                         },
                     overflowActions =
-                        listOfNotNull(
+                        detailOverflowActions(
                             uiState.event?.let { event ->
                                 TopBarAction(
                                     label = "Share",
@@ -226,15 +230,19 @@ fun EventDetailScreen(
                                     },
                                 )
                             },
-                            if (viewModel.canPinShortcuts && !uiState.notFound) {
-                                TopBarAction(
-                                    label = "Add to home screen",
-                                    icon = TbaIcons.AddToHomeScreen,
-                                    onClick = viewModel::requestPinShortcut,
-                                )
-                            } else {
-                                null
-                            },
+                            search =
+                                TopBarAction("Search", TbaIcons.Search, onNavigateToSearch),
+                            pinShortcut =
+                                if (viewModel.canPinShortcuts) {
+                                    TopBarAction(
+                                        label = "Add to home screen",
+                                        icon = TbaIcons.AddToHomeScreen,
+                                        onClick = viewModel::requestPinShortcut,
+                                    )
+                                } else {
+                                    null
+                                },
+                            notFound = uiState.notFound,
                         ),
                 )
 
@@ -404,6 +412,7 @@ fun EventDetailScreen(
                     EventDetailTab.AWARDS ->
                         EventAwardsTab(
                             awards = uiState.awards,
+                            teams = uiState.teams,
                             onTeamClick = { teamKey ->
                                 val eventKey = uiState.event?.key
                                 if (eventKey != null) {

@@ -44,6 +44,7 @@ import com.thebluealliance.android.ui.common.TouchPullToRefreshBox
 import com.thebluealliance.android.ui.common.rememberQuantityStrings
 import com.thebluealliance.android.ui.components.EventRow
 import com.thebluealliance.android.ui.components.ReadingWidthBox
+import com.thebluealliance.android.ui.components.ScreenContentWindowInsets
 import com.thebluealliance.android.ui.components.SectionHeader
 import com.thebluealliance.android.ui.components.SectionHeaderInfo
 import com.thebluealliance.android.ui.components.TBATab
@@ -88,15 +89,21 @@ fun DistrictDetailScreen(
     onNavigateToTeam: (String) -> Unit,
     onNavigateToSearch: () -> Unit,
     viewModel: DistrictDetailViewModel,
+    initialTab: DistrictDetailTab = DistrictDetailTab.EVENTS,
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val isRefreshing by viewModel.isRefreshing.collectAsStateWithLifecycle()
     val selectedYear by viewModel.selectedYear.collectAsStateWithLifecycle()
     val availableYears by viewModel.availableYears.collectAsStateWithLifecycle()
-    val pagerState = rememberPagerState(pageCount = { DistrictDetailTab.entries.size })
+    val pagerState =
+        rememberPagerState(
+            initialPage = initialTab.ordinal,
+            pageCount = { DistrictDetailTab.entries.size },
+        )
     val coroutineScope = rememberCoroutineScope()
 
     Scaffold(
+        contentWindowInsets = ScreenContentWindowInsets,
         topBar = {
             Column {
                 TBATopAppBar(
