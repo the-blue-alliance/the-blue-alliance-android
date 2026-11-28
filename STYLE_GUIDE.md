@@ -19,9 +19,29 @@ All UI strings use **sentence case**: capitalize only the first word and proper 
 
 ### What counts as a proper noun (keep capitalized)
 
-- Brand names: YouTube, Twitch, Livestream
+- Brand names: YouTube, Twitch, Livestream, Google, Android, Nexus (FRC Nexus), Maps (the app, only as "in Maps"), Apache License (a license's name)
 - FRC-specific proper nouns: Red alliance, Blue alliance (alliance is not a proper noun, but Red/Blue are color names used as proper team identifiers — keep "Red" and "Blue" capitalized)
-- Product names: myTBA
+- Product names: myTBA, The Blue Alliance (and "the Blue Alliance"), Team @ Event (TBA's name for a team's page at one event)
+- FIRST program, event and award names, written the way the Game Manual writes them:
+  - FIRST Championship, and "Championship" on its own when it means that event.
+  - Einstein: the Championship's finals field.
+  - Regional Pool: the manual capitalizes it as the name of the regional Championship qualification pool.
+  - Impact Award, FIRST Leadership Award, Engineering Inspiration, Rookie All Star: official award names.
+  - Week 1, Week 2, …: the manual's names for competition weeks. "Week" keeps its capital only before a number.
+  - Finals: the manual's name for the last playoff round.
+- Days of the week and months.
+
+These are **not** proper nouns, so they take sentence case. The manual and the TBA website write
+them in lowercase in running text, and the website's Title Case headings are its heading style,
+not a sign of a proper noun:
+
+- district points, regional points, team age (the manual's section titles are Title Case, its prose is not)
+- regional advancement, pit map, pit location, upper bracket, lower bracket
+
+The list is enforced by `SentenceCaseTest`
+(`app/src/test/kotlin/com/thebluealliance/android/ui/SentenceCaseTest.kt`). It fails on a capital
+anywhere but a sentence's first word unless the word is in
+`app/src/test/resources/sentence-case-allowlist.txt`. Add a proper noun here and to that file together.
 
 ### Applies to
 
@@ -38,6 +58,31 @@ All UI strings use **sentence case**: capitalize only the first word and proper 
 - Proper nouns and brand names (see above)
 - Acronyms (RP, BCVI)
 - Data from the server (event names, team names, etc.)
+
+## Dashes and separators
+
+Four marks, each with one job:
+
+| Mark | Use | Examples |
+|---|---|---|
+| – en dash, spaced | A range, or a pairing of two values | "Fri, Mar 20 – Sun, Mar 22", "199 – 140" |
+| · middle dot, spaced | Separating independent pieces of info on one line | "Pit 12 · San Jose, CA", "Offline · 3h ago", "Advances to upper bracket · R2-8", "Sofia S · 422" |
+| — em dash, alone | Only the "no value" mark, `NO_VALUE` | an empty table cell |
+| - hyphen | Inside a single token (codes, records, compound words) and verbatim server data | "R2-8", "8-2-0", event names from the server |
+
+- A team number with its nickname is always "254 · The Cheesy Poofs". With no nickname it falls back
+  to the team's name, and with neither it is just "254", never "254 · " or "254 - ". Build it with
+  `teamLabel(number, nickname, name)` (`domain/TeamLabel.kt`), not by hand. Other " · " joins use
+  `INFO_SEPARATOR` from the same file.
+- Text that is only read aloud (a `contentDescription` or a complication description) uses commas
+  and periods, not " · ", since screen readers may say "middle dot".
+- A score pair is "199 – 140", never "199-140". A ratio keeps its slash ("12 / 80"); a list of
+  terms uses commas ("OPR, DPR, CCWM").
+- Never use a spaced hyphen (" - "), " / ", " | " or an em dash as a separator, or "to" for a
+  range, in our own text. `SeparatorPunctuationTest` scans string resources (plurals too), XML text
+  attributes and Kotlin string literals in every module, plus hyphenated scores and team labels
+  built without `teamLabel()`; intentional cases go in its allowlist.
+- Server data is shown as-is, hyphens and all.
 
 ## Terminology
 

@@ -18,8 +18,9 @@ out = sys.argv[1]
 hdr = "package com.thebluealliance.android.core.theme\n\nimport androidx.compose.ui.graphics.Color\n\n"
 gen = (
     "// GENERATED from the TBA brand seed #3F51B5 with Material Color Utilities' SchemeFidelity (the\n"
-    '// "color match" option in Material Theme Builder), standard contrast. Regenerate rather than\n'
-    "// hand-edit: see this module's README.\n"
+    '// "color match" option in Material Theme Builder), standard contrast. Tertiary uses the seed\'s\n'
+    "// own palette at standard tones, not Fidelity's complement. Regenerate rather than hand-edit:\n"
+    "// see this module's README.\n"
 )
 
 
