@@ -26,8 +26,6 @@ import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -50,7 +48,6 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.constrainHeight
@@ -64,6 +61,8 @@ import com.thebluealliance.android.ui.common.EmptyBox
 import com.thebluealliance.android.ui.common.LoadingBox
 import com.thebluealliance.android.ui.components.SectionHeader
 import com.thebluealliance.android.ui.components.SectionHeaderInfo
+import com.thebluealliance.android.ui.components.SelectableMenu
+import com.thebluealliance.android.ui.components.SelectableMenuItem
 import com.thebluealliance.android.ui.components.blocksRowsBeneath
 import com.thebluealliance.android.ui.components.handCursor
 import com.thebluealliance.android.ui.components.inPlaceStickyHeader
@@ -71,7 +70,6 @@ import com.thebluealliance.android.ui.components.paddedClickable
 import com.thebluealliance.android.ui.components.readingBand
 import com.thebluealliance.android.ui.components.rememberStickyHeaderFocusOrder
 import com.thebluealliance.android.ui.components.returnsFocus
-import com.thebluealliance.android.ui.components.selectedIfCurrent
 import com.thebluealliance.android.ui.components.sortableHeader
 import com.thebluealliance.android.ui.components.stickyHeaderFocusOrder
 import com.thebluealliance.android.ui.components.tabOrderedStickyHeader
@@ -84,7 +82,6 @@ import com.thebluealliance.android.ui.theme.BrandHeaderContainer
 import com.thebluealliance.android.ui.theme.OnBrand
 import com.thebluealliance.android.ui.theme.OnBrandOutline
 import com.thebluealliance.android.ui.theme.OnBrandRipple
-import com.thebluealliance.android.ui.theme.SurfaceFocusRing
 import com.thebluealliance.android.ui.theme.TbaIcons
 import com.thebluealliance.android.util.openUrl
 import com.thebluealliance.android.util.teamNumber
@@ -1050,34 +1047,21 @@ private fun StatTypeSelector(
                 }
             }
 
-            DropdownMenu(
+            SelectableMenu(
                 expanded = menuExpanded,
                 onDismissRequest = { menuExpanded = false },
             ) {
-                SurfaceFocusRing {
-                    entries.forEach { info ->
-                        val isSelected = isCurrentStatEntry(info, label)
-                        DropdownMenuItem(
-                            text = {
-                                Text(
-                                    text = info.label,
-                                    fontWeight =
-                                        if (isSelected) FontWeight.Bold else FontWeight.Normal,
-                                    color =
-                                        if (isSelected) {
-                                            MaterialTheme.colorScheme.primary
-                                        } else {
-                                            MaterialTheme.colorScheme.onSurface
-                                        },
-                                )
-                            },
-                            onClick = {
-                                menuExpanded = false
-                                onSelect(statTypeForEntry(options, info))
-                            },
-                            modifier = Modifier.handCursor().selectedIfCurrent(isSelected),
-                        )
-                    }
+                entries.forEachIndexed { index, info ->
+                    SelectableMenuItem(
+                        text = info.label,
+                        selected = isCurrentStatEntry(info, label),
+                        index = index,
+                        count = entries.size,
+                        onClick = {
+                            menuExpanded = false
+                            onSelect(statTypeForEntry(options, info))
+                        },
+                    )
                 }
             }
         }
