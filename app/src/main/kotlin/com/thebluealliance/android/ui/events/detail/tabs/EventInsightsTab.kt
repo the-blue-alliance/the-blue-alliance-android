@@ -388,8 +388,9 @@ private fun InsightsView(
                     modifier =
                         Modifier
                             .fillMaxWidth()
-                            .semantics(mergeDescendants = true) {}
-                            .padding(16.dp),
+                            .clearAndSetSemantics {
+                                contentDescription = insightRowDescription(insight)
+                            }.padding(16.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Text(
@@ -413,12 +414,24 @@ private fun InsightsView(
     }
 }
 
+/** One insights row: its [name], the [value] shown, and how TalkBack reads it, [spokenValue]. */
 data class InsightItem(
     val name: String,
     val value: String,
+    val spokenValue: String = value,
 )
 
-private fun parseInsightsData(jsonObject: JsonObject): List<InsightItem> {
+/** What TalkBack reads for an insights row: its name, then its value. */
+internal fun insightRowDescription(item: InsightItem): String = "${item.name}, ${item.spokenValue}"
+
+/** A success ratio read aloud, e.g. "76 of 148, 51.4 percent" for "76 / 148 (51.4%)". */
+internal fun spokenSuccessRatio(
+    success: Int,
+    opportunities: Int,
+    percentage: Double,
+): String = "$success of $opportunities, %.1f percent".format(percentage)
+
+internal fun parseInsightsData(jsonObject: JsonObject): List<InsightItem> {
     val items = mutableListOf<InsightItem>()
 
     for ((key, value) in jsonObject) {
@@ -435,6 +448,7 @@ private fun parseInsightsData(jsonObject: JsonObject): List<InsightItem> {
                         InsightItem(
                             formattedName,
                             "$success / $opportunities (%.1f%%)".format(percentage),
+                            spokenSuccessRatio(success, opportunities, percentage),
                         ),
                     )
                 } else if (key == "high_score" && value.size >= 3) {
@@ -455,14 +469,17 @@ private fun parseInsightsData(jsonObject: JsonObject): List<InsightItem> {
                         } else {
                             "%.2f".format(total)
                         }
+                    val parts =
+                        listOf(
+                            "$totalStr total",
+                            "%.2f alliance".format(allianceAvg),
+                            "%.2f team".format(teamAvg),
+                        )
                     items.add(
                         InsightItem(
-                            formattedName,
-                            listOf(
-                                "$totalStr total",
-                                "%.2f alliance".format(allianceAvg),
-                                "%.2f team".format(teamAvg),
-                            ).joinToString(INFO_SEPARATOR),
+                            name = formattedName,
+                            value = parts.joinToString(INFO_SEPARATOR),
+                            spokenValue = parts.joinToString(", "),
                         ),
                     )
                 } else {

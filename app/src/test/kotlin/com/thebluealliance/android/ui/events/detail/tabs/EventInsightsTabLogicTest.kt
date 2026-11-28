@@ -3,6 +3,9 @@ package com.thebluealliance.android.ui.events.detail.tabs
 import com.thebluealliance.android.domain.model.EventCOPRs
 import com.thebluealliance.android.domain.model.EventInsights
 import com.thebluealliance.android.domain.model.EventOPRs
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNotEquals
 import org.junit.jupiter.api.Test
@@ -29,6 +32,55 @@ class EventInsightsTabLogicTest {
         assertEquals(
             "Team 254, Total Auto Points 12.35",
             coprRowDescription("254", "Total Auto Points", 12.345678),
+        )
+    }
+
+    @Test
+    fun `success ratio reads as x of y and a percent`() {
+        assertEquals("76 of 148, 51.4 percent", spokenSuccessRatio(76, 148, 51.351))
+    }
+
+    @Test
+    fun `success ratio row keeps its visible text and reads the spoken ratio`() {
+        val data =
+            JsonObject(
+                mapOf(
+                    "coral_count" to
+                        JsonArray(
+                            listOf(JsonPrimitive(76), JsonPrimitive(148), JsonPrimitive(51.351)),
+                        ),
+                ),
+            )
+        val item = parseInsightsData(data).single()
+        assertEquals("76 / 148 (51.4%)", item.value)
+        assertEquals("Coral Count, 76 of 148, 51.4 percent", insightRowDescription(item))
+    }
+
+    @Test
+    fun `three part rows show middots and read commas`() {
+        val data =
+            JsonObject(
+                mapOf(
+                    "auto_points" to
+                        JsonArray(
+                            listOf(JsonPrimitive(1200), JsonPrimitive(25.5), JsonPrimitive(8.5)),
+                        ),
+                ),
+            )
+        val item = parseInsightsData(data).single()
+        assertEquals("1200 total · 25.50 alliance · 8.50 team", item.value)
+        assertEquals(
+            "Auto Points, 1200 total, 25.50 alliance, 8.50 team",
+            insightRowDescription(item),
+        )
+    }
+
+    @Test
+    fun `other rows read their visible value`() {
+        val data = JsonObject(mapOf("average_score" to JsonPrimitive(97.5)))
+        assertEquals(
+            "Average Score, 97.50",
+            insightRowDescription(parseInsightsData(data).single()),
         )
     }
 

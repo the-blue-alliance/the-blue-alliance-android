@@ -71,4 +71,10 @@ class DistrictRankingsRowTest {
             districtRowDescription(5, "254", 1, 2, 0, 0, 1, strings),
         )
     }
+
+    @Test
+    fun `total points cell is the bare number under its header`() {
+        assertEquals("423", districtTotalLabel(423))
+        assertEquals("1", districtTotalLabel(1))
+    }
 }
