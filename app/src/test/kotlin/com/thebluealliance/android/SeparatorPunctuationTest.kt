@@ -33,11 +33,12 @@ class SeparatorPunctuationTest {
     data class Literal(
         val line: Int,
         val text: String,
+        val raw: String = "",
     )
 
     private val hyphenSeparator = Regex("""[\s ]-[\s ]|^-[\s ]|[\s ]-$""")
     private val slashOrPipeSeparator = Regex("""[\s ][/|][\s ]""")
-    private val toRange = Regex("""(\bX|\d) to (X\b|\d)""")
+    private val toRange = Regex("""(\bX|\$[A-Za-z_]\w*|\d) to (X\b|\$[A-Za-z_]\w*|\d)""")
 
     private fun offends(literal: Literal): Boolean = offends(literal.text)
 
@@ -93,24 +94,27 @@ class SeparatorPunctuationTest {
         }
     }
 
-    // Source patterns the literal scanner can't see, since it blanks templates to "X".
+    // Patterns in a literal's source, templates included, that the blanked text can't show.
     private val sourceRules =
         listOf(
+            // A score template, a hyphen, then another template: "$red-$blue".
             Regex("""[$][{]?[\w.!?]*[Ss]core\w*[}]?-[$]""") to
                 "a score pair is \"199 – 140\", not \"199-140\"",
-            Regex(""""[^"\n]*[$][{]?[\w.!?]*[Nn]ickname""") to
+            // A template, then a nickname template, with no comma between: "$n · $nickname".
+            // Spoken text that lists them with commas ("$person, team $n, $nickname") passes.
+            Regex("""[$][{]?[\w.!?]*[}]?[^,\w"$]*[$][{]?[\w.!?]*[Nn]ickname""") to
                 "build \"254 · Nickname\" with teamLabel()",
         )
 
-    private fun lineAt(
-        source: String,
-        index: Int,
-    ): Int = source.substring(0, index).count { it == '\n' } + 1
-
+    /** Rule hits in [source]'s string literals, outside comments and `Log.x(…)` calls. */
     private fun sourceViolations(source: String): List<Pair<Int, String>> =
-        sourceRules.flatMap { (rule, why) ->
-            rule.findAll(source).map { m -> lineAt(source, m.range.first) to why }
-        }
+        kotlinLiterals(source)
+            .flatMap { lit ->
+                sourceRules.filter { (rule, _) -> rule.containsMatchIn(lit.raw) }.map {
+                    lit.line to
+                        it.second
+                }
+            }.distinct()
 
     @Test
     fun `score pairs use an en dash and team labels use teamLabel`() {
@@ -138,11 +142,16 @@ class SeparatorPunctuationTest {
             """"$d{data.lastRedScore}-$d{data.lastBlueScore}"""",
             """"$d{team.number} · $d{team.nickname}"""",
             """"Team ${d}number - ${d}nickname"""",
+            """"${d}number$d{INFO_SEPARATOR}${d}nickname"""",
         ).forEach { src -> assertTrue(sourceViolations(src).isNotEmpty(), src) }
         listOf(
             """"$d{ranking.wins}-$d{ranking.losses}-$d{ranking.ties}"""",
             """"QF${d}setNumber-${d}matchNumber"""",
             """teamLabel(team.number, team.nickname, team.name)""",
+            """val spoken = "${d}person, team ${d}teamNumber, ${d}nickname"""",
+            """// "${d}redScore-${d}blueScore" and "${d}n · ${d}nickname"""",
+            """/* "${d}n · ${d}nickname" */""",
+            """Log.d(TAG, "${d}redScore-${d}blueScore ${d}n · ${d}nickname")""",
         ).forEach { src -> assertTrue(sourceViolations(src).isEmpty(), src) }
     }
 
@@ -160,6 +169,7 @@ class SeparatorPunctuationTest {
             """val t = "OPR / DPR"""",
             """val t = "Week | Event"""",
             """val t = "$d{start} to $d{end}"""",
+            """val t = "${d}start to ${d}end"""",
             """val t = "Mar 20 to 22"""",
         ).forEach { src -> assertTrue(kotlinLiterals(src).any(::offends), src) }
         listOf(
@@ -252,7 +262,7 @@ class SeparatorPunctuationTest {
                     else -> sb.append(s[j++])
                 }
             }
-            sink?.add(Literal(lineOf(start), sb.toString()))
+            sink?.add(Literal(lineOf(start), sb.toString(), s.substring(start, j)))
             return j
         }
 
