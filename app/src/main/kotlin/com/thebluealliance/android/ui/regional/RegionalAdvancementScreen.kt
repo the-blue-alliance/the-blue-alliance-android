@@ -297,11 +297,7 @@ private fun regionalColumnContentWidths(rankings: List<RegionalRanking>): List<D
             maxOf(
                 headerWords("Qualified"),
                 widest(
-                    rankings.flatMap {
-                        advancementLabel(
-                            it.advancementMethod,
-                        ).orEmpty().split(' ')
-                    },
+                    rankings.mapNotNull { advancementLabel(it.advancementMethod) },
                     typography.labelSmall,
                 ) + BADGE_PADDING * 2,
             ),
@@ -511,8 +507,18 @@ private fun EventScoreCell(
     }
 }
 
-/** The Qualified badge's text for a team's championship status, or null for no badge. */
-internal fun advancementLabel(cmpStatus: String?): String? = cmpStatus?.takeIf { it.isNotBlank() }
+/**
+ * The Qualified badge's text for a team's championship status (the API's `cmp_status`), or null
+ * for no badge. NotInvited, like the website, gets none.
+ */
+internal fun advancementLabel(cmpStatus: String?): String? =
+    when (cmpStatus) {
+        "PreQualified" -> "Pre-qualified"
+        "EventQualified" -> "Event award"
+        "PoolQualified" -> "Regional Pool"
+        "Declined" -> "Declined"
+        else -> null
+    }
 
 @Composable
 private fun AdvancementBadge(
@@ -531,16 +537,7 @@ private fun AdvancementBadge(
             modifier =
                 modifier
                     .background(
-                        color =
-                            when {
-                                method.contains(
-                                    "Regional Winner",
-                                ) -> MaterialTheme.colorScheme.primaryContainer
-                                method.contains(
-                                    "Finalist",
-                                ) -> MaterialTheme.colorScheme.secondaryContainer
-                                else -> MaterialTheme.colorScheme.tertiaryContainer
-                            },
+                        color = MaterialTheme.colorScheme.tertiaryContainer,
                         shape = MaterialTheme.shapes.extraSmall,
                     ).padding(horizontal = BADGE_PADDING, vertical = 4.dp),
         ) {
@@ -549,16 +546,7 @@ private fun AdvancementBadge(
                 style = MaterialTheme.typography.labelSmall,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
-                color =
-                    when {
-                        method.contains(
-                            "Regional Winner",
-                        ) -> MaterialTheme.colorScheme.onPrimaryContainer
-                        method.contains(
-                            "Finalist",
-                        ) -> MaterialTheme.colorScheme.onSecondaryContainer
-                        else -> MaterialTheme.colorScheme.onTertiaryContainer
-                    },
+                color = MaterialTheme.colorScheme.onTertiaryContainer,
             )
         }
     }
