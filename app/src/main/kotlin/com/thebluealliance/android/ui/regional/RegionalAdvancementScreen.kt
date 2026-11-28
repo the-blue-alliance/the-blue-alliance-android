@@ -297,11 +297,7 @@ private fun regionalColumnContentWidths(rankings: List<RegionalRanking>): List<D
             maxOf(
                 headerWords("Qualified"),
                 widest(
-                    rankings.flatMap {
-                        advancementLabel(
-                            it.advancementMethod,
-                        ).orEmpty().split(' ')
-                    },
+                    rankings.mapNotNull { advancementLabel(it.advancementMethod) },
                     typography.labelSmall,
                 ) + BADGE_PADDING * 2,
             ),
