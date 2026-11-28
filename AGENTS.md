@@ -28,6 +28,8 @@ Dashes and separators: " · " between pieces of info, " – " for ranges and sco
 `NO_VALUE`, and hyphens only inside a token or in server data. Team titles come from `teamLabel()`. See
 [STYLE_GUIDE.md](STYLE_GUIDE.md#dashes-and-separators).
 
+Data tables use the shared table component, `TbaTable` and its building blocks in `ui/components/TbaTable.kt` (`TableHeaderBand`, `SortableHeaderCell`, `TableRow`, `TableRankCell`, `TableTeamCell`, `TableValueCell`, `TableRowDivider`), rather than their own header, cells or dividers.
+
 ## Verifying changes on an emulator
 
 After a substantive UI change, build and run the app to confirm it. Run all
