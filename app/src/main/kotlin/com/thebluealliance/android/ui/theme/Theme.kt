@@ -34,22 +34,19 @@ import com.thebluealliance.android.core.theme.TbaLightColorTokens as Light
  * - The bars (top app bar, tab row, events week chips, widget-config header) are primaryContainer,
  *   which the generated scheme makes exactly TBA Blue #3F51B5 in both modes.
  * - Section and table headers are [BrandHeaderContainer], TBA's Indigo 400 header blue.
- * - Content on either is [OnBrand], white. onPrimaryContainer / secondaryContainer are muted by
+ * - A control band between a bar and a header, such as the Insights stat picker, is
+ *   [BrandBandContainer], a step between the two.
+ * - Content on any of them is [OnBrand], white. onPrimaryContainer / secondaryContainer are muted by
  *   design and read with less contrast on these surfaces.
  * - Secondary content and outlines on the Blue bars are [OnBrandMuted] and [OnBrandOutline].
- *   They are for TBA Blue only, not [BrandHeaderContainer]: on the lighter header blue,
- *   [OnBrandMuted] falls below 4.5:1.
+ *   [OnBrandOutline] also holds on [BrandBandContainer]. Neither is for [BrandHeaderContainer], and
+ *   [OnBrandMuted] is for TBA Blue only: on the lighter blues it falls below 4.5:1.
  */
 val BrandHeaderContainer: Color = TbaBrandColors.HeaderBlue
+val BrandBandContainer: Color = TbaBrandColors.BandBlue
 val OnBrand: Color = TbaBrandColors.OnBlue
 val OnBrandMuted: Color = TbaBrandColors.OnBlueMuted
 val OnBrandOutline: Color = TbaBrandColors.OnBlueOutline
-
-/**
- * A divider drawn on a brand surface: [OnBrand] at the 12% a Material divider uses over its
- * surface. It marks where the tab row ends, and where a band ends over a header of the same blue.
- */
-val OnBrandDivider: Color = OnBrand.copy(alpha = 0.12f)
 
 /**
  * Hover and press indication for clickables drawn straight on a brand surface: an [OnBrand] state

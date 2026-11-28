@@ -2,6 +2,7 @@ package com.thebluealliance.android.ui.events.detail.tabs
 
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -10,6 +11,7 @@ import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.calculateEndPadding
 import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -18,12 +20,14 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.material3.DividerDefaults
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -38,21 +42,21 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.drawWithContent
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.constrainHeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.offset
+import com.thebluealliance.android.domain.INFO_SEPARATOR
 import com.thebluealliance.android.domain.model.EventCOPRs
 import com.thebluealliance.android.domain.model.EventInsights
 import com.thebluealliance.android.domain.model.EventOPRs
@@ -64,18 +68,23 @@ import com.thebluealliance.android.ui.components.blocksRowsBeneath
 import com.thebluealliance.android.ui.components.handCursor
 import com.thebluealliance.android.ui.components.inPlaceStickyHeader
 import com.thebluealliance.android.ui.components.paddedClickable
+import com.thebluealliance.android.ui.components.readingBand
 import com.thebluealliance.android.ui.components.rememberStickyHeaderFocusOrder
 import com.thebluealliance.android.ui.components.returnsFocus
+import com.thebluealliance.android.ui.components.selectedIfCurrent
 import com.thebluealliance.android.ui.components.sortableHeader
 import com.thebluealliance.android.ui.components.stickyHeaderFocusOrder
 import com.thebluealliance.android.ui.components.tabOrderedStickyHeader
 import com.thebluealliance.android.ui.components.tableCellTarget
 import com.thebluealliance.android.ui.components.tableWidth
 import com.thebluealliance.android.ui.components.verticalScrollbar
+import com.thebluealliance.android.ui.theme.BrandBandContainer
 import com.thebluealliance.android.ui.theme.BrandFocusRing
 import com.thebluealliance.android.ui.theme.BrandHeaderContainer
 import com.thebluealliance.android.ui.theme.OnBrand
-import com.thebluealliance.android.ui.theme.OnBrandDivider
+import com.thebluealliance.android.ui.theme.OnBrandOutline
+import com.thebluealliance.android.ui.theme.OnBrandRipple
+import com.thebluealliance.android.ui.theme.SurfaceFocusRing
 import com.thebluealliance.android.ui.theme.TbaIcons
 import com.thebluealliance.android.util.openUrl
 import com.thebluealliance.android.util.teamNumber
@@ -461,7 +470,7 @@ private fun parseInsightsData(jsonObject: JsonObject): List<InsightItem> {
                     val matchName = (value[2] as? JsonPrimitive)?.content ?: ""
                     items.add(InsightItem(formattedName, "$score ($matchName)"))
                 } else if (value.size == 3) {
-                    // Format as: event total / alliance avg / team avg
+                    // Format as: event total · alliance avg · team avg
                     val total = (value[0] as? JsonPrimitive)?.doubleOrNull ?: 0.0
                     val allianceAvg = (value[1] as? JsonPrimitive)?.doubleOrNull ?: 0.0
                     val teamAvg = (value[2] as? JsonPrimitive)?.doubleOrNull ?: 0.0
@@ -476,9 +485,11 @@ private fun parseInsightsData(jsonObject: JsonObject): List<InsightItem> {
                     items.add(
                         InsightItem(
                             formattedName,
-                            "$totalStr total / ${"%.2f".format(
-                                allianceAvg,
-                            )} alliance / ${"%.2f".format(teamAvg)} team",
+                            listOf(
+                                "$totalStr total",
+                                "%.2f alliance".format(allianceAvg),
+                                "%.2f team".format(teamAvg),
+                            ).joinToString(INFO_SEPARATOR),
                         ),
                     )
                 } else {
@@ -964,13 +975,20 @@ internal fun defaultStatType(
         else -> StatType.StandardOPRs
     }
 
+/** Whether [info] is the menu entry for the view labelled [label], which the menu marks. */
+internal fun isCurrentStatEntry(
+    info: SectionHeaderInfo,
+    label: String,
+): Boolean = info.label == label
+
 /**
  * The band above every insights table that names the current view and opens a menu of every view,
- * marking the current one. It is the [SectionHeader] the Matches tab uses, capped to the table's
- * width, and it stays put while the table under it swaps, so keyboard focus stays on it.
+ * marking the current one. It stays put while the table under it swaps, so keyboard focus stays on
+ * it.
  *
- * The table's header row below is the same blue, so an [OnBrandDivider] along the band's bottom
- * edge keeps the two from reading as one thick header.
+ * The band is [BrandBandContainer], a step between the tab row's blue and the header row's, and the
+ * view's name is an outlined chip with a dropdown arrow, so it reads as a control rather than a
+ * third header row. The whole band is the click target, as a [SectionHeader] is.
  */
 @Composable
 private fun StatTypeSelector(
@@ -980,21 +998,88 @@ private fun StatTypeSelector(
 ) {
     val options = remember(availableCoprStats) { statTypeOptions(availableCoprStats) }
     val entries = remember(options) { statTypeMenuEntries(options) }
-    SectionHeader(
-        label = statTypeLabel(current),
-        isStuck = true,
-        allHeaders = entries,
-        onHeaderSelected = { onSelect(statTypeForEntry(options, it)) },
-        clickLabel = "Change stat type",
-        modifier =
-            Modifier.tableWidth().drawWithContent {
-                drawContent()
-                val thickness = DividerDefaults.Thickness.toPx()
-                drawRect(
-                    OnBrandDivider,
-                    topLeft = Offset(0f, size.height - thickness),
-                    size = Size(size.width, thickness),
-                )
-            },
-    )
+    val label = statTypeLabel(current)
+    var menuExpanded by remember { mutableStateOf(false) }
+
+    BrandFocusRing(BrandBandContainer) {
+        Box(
+            modifier =
+                Modifier
+                    .tableWidth()
+                    .readingBand(BrandBandContainer)
+                    .handCursor()
+                    .clickable(
+                        interactionSource = null,
+                        indication = OnBrandRipple,
+                        onClickLabel = "Change stat type",
+                        role = Role.DropdownList,
+                    ) { menuExpanded = true },
+        ) {
+            Row(
+                modifier =
+                    Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = 48.dp)
+                        .padding(horizontal = 12.dp, vertical = 8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                // Drawn, not a chip of its own: the band is the one click target and focus stop.
+                Row(
+                    modifier =
+                        Modifier
+                            .weight(1f, fill = false)
+                            .heightIn(min = 32.dp)
+                            .border(1.dp, OnBrandOutline, MaterialTheme.shapes.small)
+                            .padding(start = 12.dp, end = 8.dp, top = 6.dp, bottom = 6.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(
+                        text = label,
+                        style = MaterialTheme.typography.labelLarge,
+                        // OnBrandMuted, the week chips' label, is under 4.5:1 on this blue.
+                        color = OnBrand,
+                        modifier = Modifier.weight(1f, fill = false).semantics { heading() },
+                    )
+                    Spacer(modifier = Modifier.width(4.dp))
+                    Icon(
+                        imageVector = TbaIcons.ArrowDropDown,
+                        contentDescription = null,
+                        tint = OnBrand,
+                        modifier = Modifier.size(18.dp),
+                    )
+                }
+            }
+
+            DropdownMenu(
+                expanded = menuExpanded,
+                onDismissRequest = { menuExpanded = false },
+            ) {
+                SurfaceFocusRing {
+                    entries.forEach { info ->
+                        val isSelected = isCurrentStatEntry(info, label)
+                        DropdownMenuItem(
+                            text = {
+                                Text(
+                                    text = info.label,
+                                    fontWeight =
+                                        if (isSelected) FontWeight.Bold else FontWeight.Normal,
+                                    color =
+                                        if (isSelected) {
+                                            MaterialTheme.colorScheme.primary
+                                        } else {
+                                            MaterialTheme.colorScheme.onSurface
+                                        },
+                                )
+                            },
+                            onClick = {
+                                menuExpanded = false
+                                onSelect(statTypeForEntry(options, info))
+                            },
+                            modifier = Modifier.handCursor().selectedIfCurrent(isSelected),
+                        )
+                    }
+                }
+            }
+        }
+    }
 }

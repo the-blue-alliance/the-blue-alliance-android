@@ -3,7 +3,6 @@ package com.thebluealliance.android.ui.events.detail.tabs
 import com.thebluealliance.android.domain.model.EventCOPRs
 import com.thebluealliance.android.domain.model.EventInsights
 import com.thebluealliance.android.domain.model.EventOPRs
-import com.thebluealliance.android.ui.components.isCurrentSection
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
 
@@ -83,7 +82,7 @@ class EventInsightsTabLogicTest {
             listOf("autoTowerPoints"),
             entries
                 .filter {
-                    isCurrentSection(it, current)
+                    isCurrentStatEntry(it, current)
                 }.map { it.label },
         )
     }

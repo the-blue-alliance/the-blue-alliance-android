@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.sizeIn
+import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.lazy.LazyColumn
@@ -24,7 +25,6 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.ScaffoldDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.adaptive.currentWindowAdaptiveInfo
@@ -56,6 +56,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.window.core.layout.WindowSizeClass
 import com.thebluealliance.android.domain.AllianceRpBonuses
 import com.thebluealliance.android.domain.BREAKDOWN_MISSING
+import com.thebluealliance.android.domain.INFO_SEPARATOR
 import com.thebluealliance.android.domain.MatchAdvancementMsgs
 import com.thebluealliance.android.domain.NO_VALUE
 import com.thebluealliance.android.domain.camelCaseToLabel
@@ -69,7 +70,9 @@ import com.thebluealliance.android.domain.rpBonuses
 import com.thebluealliance.android.ui.common.EmptyBox
 import com.thebluealliance.android.ui.common.ErrorBox
 import com.thebluealliance.android.ui.common.LoadingBox
+import com.thebluealliance.android.ui.common.LocalUserMessageInsets
 import com.thebluealliance.android.ui.common.TouchPullToRefreshBox
+import com.thebluealliance.android.ui.common.rememberQuantityStrings
 import com.thebluealliance.android.ui.common.shareTbaUrl
 import com.thebluealliance.android.ui.components.EscapeHandler
 import com.thebluealliance.android.ui.components.LocalDetailPaneChrome
@@ -77,6 +80,7 @@ import com.thebluealliance.android.ui.components.MediaGridItem
 import com.thebluealliance.android.ui.components.MediaGridRow
 import com.thebluealliance.android.ui.components.ReadingWidthBox
 import com.thebluealliance.android.ui.components.RpDots
+import com.thebluealliance.android.ui.components.ScreenContentWindowInsets
 import com.thebluealliance.android.ui.components.TBATopAppBar
 import com.thebluealliance.android.ui.components.TooltipIconButton
 import com.thebluealliance.android.ui.components.TopBarAction
@@ -149,7 +153,12 @@ fun MatchDetailScreen(
                 label = "Share",
                 icon = TbaIcons.Share,
                 onClick = {
-                    val eventLabel = uiState.eventName?.let { "${uiState.year} $it - " } ?: ""
+                    val eventLabel =
+                        uiState.eventName
+                            ?.takeIf {
+                                it.isNotBlank()
+                            }?.let { "${uiState.year} $it$INFO_SEPARATOR" }
+                            ?: ""
                     context.shareTbaUrl(
                         title = "$eventLabel${match.getFullLabel(uiState.playoffType)}",
                         url = "https://www.thebluealliance.com/match/${match.key}",
@@ -167,9 +176,11 @@ fun MatchDetailScreen(
     Scaffold(
         contentWindowInsets =
             if (paneChrome != null) {
-                WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom + WindowInsetsSides.End)
+                WindowInsets.safeDrawing
+                    .only(WindowInsetsSides.Bottom + WindowInsetsSides.End)
+                    .union(LocalUserMessageInsets.current)
             } else {
-                ScaffoldDefaults.contentWindowInsets
+                ScreenContentWindowInsets
             },
         topBar = {
             if (paneChrome != null) {
@@ -284,7 +295,7 @@ fun MatchDetailScreen(
                     }
                     val videoHeader: @Composable (Modifier) -> Unit = { modifier ->
                         Text(
-                            text = "Match Video",
+                            text = "Match video",
                             style = MaterialTheme.typography.titleMedium,
                             modifier = modifier.padding(vertical = 8.dp),
                         )
@@ -366,7 +377,7 @@ fun MatchDetailScreen(
                                 item(key = "breakdown_header") {
                                     HorizontalDivider(modifier = dividerModifier)
                                     Text(
-                                        text = "Score Breakdown",
+                                        text = "Score breakdown",
                                         style = MaterialTheme.typography.titleMedium,
                                         modifier =
                                             breakdownWidth
@@ -494,6 +505,7 @@ private fun RowScope.AllianceScoreSummaryCol(
     val rpBonus = if (alliance == "red") rpBonuses?.red else rpBonuses?.blue
     val advancementMsg = if (alliance == "red") advancementMsgs?.red else advancementMsgs?.blue
 
+    val strings = rememberQuantityStrings()
     val scoreState = allianceScoreState(match.winningAlliance, alliance, score)
     // One stop per alliance; the win is otherwise only bold.
     Column(
@@ -526,7 +538,7 @@ private fun RowScope.AllianceScoreSummaryCol(
                     FontWeight.Normal
                 },
             color = mainColor,
-            modifier = Modifier.semantics { contentDescription = scoreDescription(score) },
+            modifier = Modifier.semantics { contentDescription = scoreDescription(score, strings) },
         )
         rpBonus?.let {
             RpDots(it, mainColor, Modifier.padding(top = 4.dp), dotSize = 8.dp, gap = 4.dp)
@@ -804,6 +816,7 @@ private fun BreakdownRow(
     bluePlayoffAllianceTitle: String? = null,
     scoreSeparatorWidth: Dp? = null,
 ) {
+    val strings = rememberQuantityStrings()
     // One stop per row that says which value is whose.
     val rowModifier =
         modifier.clearAndSetSemantics {
@@ -812,6 +825,7 @@ private fun BreakdownRow(
                     label,
                     redValue,
                     blueValue,
+                    strings,
                     redPlayoffAllianceTitle,
                     bluePlayoffAllianceTitle,
                 )

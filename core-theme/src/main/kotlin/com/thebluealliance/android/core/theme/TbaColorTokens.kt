@@ -3,8 +3,9 @@ package com.thebluealliance.android.core.theme
 import androidx.compose.ui.graphics.Color
 
 // GENERATED from the TBA brand seed #3F51B5 with Material Color Utilities' SchemeFidelity (the
-// "color match" option in Material Theme Builder), standard contrast. Regenerate rather than
-// hand-edit: see this module's README.
+// "color match" option in Material Theme Builder), standard contrast. Tertiary uses the seed's
+// own palette at standard tones, not Fidelity's complement. Regenerate rather than hand-edit:
+// see this module's README.
 
 /** Material 3 color roles for light themes, generated from the TBA seed. */
 object TbaLightColorTokens {
@@ -17,10 +18,10 @@ object TbaLightColorTokens {
     val OnSecondary = Color(0xFFFFFFFF)
     val SecondaryContainer = Color(0xFFC9CFFD)
     val OnSecondaryContainer = Color(0xFF51577F)
-    val Tertiary = Color(0xFF6C3400)
+    val Tertiary = Color(0xFF4355B9)
     val OnTertiary = Color(0xFFFFFFFF)
-    val TertiaryContainer = Color(0xFF8F4700)
-    val OnTertiaryContainer = Color(0xFFFFC7A2)
+    val TertiaryContainer = Color(0xFFDEE0FF)
+    val OnTertiaryContainer = Color(0xFF293CA0)
     val Background = Color(0xFFFBF8FF)
     val OnBackground = Color(0xFF1A1B22)
     val Surface = Color(0xFFFBF8FF)
@@ -52,10 +53,10 @@ object TbaLightColorTokens {
     val SecondaryFixedDim = Color(0xFFBEC4F2)
     val OnSecondaryFixed = Color(0xFF12183D)
     val OnSecondaryFixedVariant = Color(0xFF3E446B)
-    val TertiaryFixed = Color(0xFFFFDCC6)
-    val TertiaryFixedDim = Color(0xFFFFB784)
-    val OnTertiaryFixed = Color(0xFF301400)
-    val OnTertiaryFixedVariant = Color(0xFF713700)
+    val TertiaryFixed = Color(0xFFDEE0FF)
+    val TertiaryFixedDim = Color(0xFFBAC3FF)
+    val OnTertiaryFixed = Color(0xFF00105C)
+    val OnTertiaryFixedVariant = Color(0xFF293CA0)
 }
 
 /** Material 3 color roles for dark themes, generated from the TBA seed. */
@@ -69,10 +70,10 @@ object TbaDarkColorTokens {
     val OnSecondary = Color(0xFF272E53)
     val SecondaryContainer = Color(0xFF3E446B)
     val OnSecondaryContainer = Color(0xFFADB2DF)
-    val Tertiary = Color(0xFFFFB784)
-    val OnTertiary = Color(0xFF502500)
-    val TertiaryContainer = Color(0xFF8F4700)
-    val OnTertiaryContainer = Color(0xFFFFC7A2)
+    val Tertiary = Color(0xFFBAC3FF)
+    val OnTertiary = Color(0xFF08218A)
+    val TertiaryContainer = Color(0xFF293CA0)
+    val OnTertiaryContainer = Color(0xFFDEE0FF)
     val Background = Color(0xFF121319)
     val OnBackground = Color(0xFFE3E1EA)
     val Surface = Color(0xFF121319)
@@ -104,8 +105,8 @@ object TbaDarkColorTokens {
     val SecondaryFixedDim = Color(0xFFBEC4F2)
     val OnSecondaryFixed = Color(0xFF12183D)
     val OnSecondaryFixedVariant = Color(0xFF3E446B)
-    val TertiaryFixed = Color(0xFFFFDCC6)
-    val TertiaryFixedDim = Color(0xFFFFB784)
-    val OnTertiaryFixed = Color(0xFF301400)
-    val OnTertiaryFixedVariant = Color(0xFF713700)
+    val TertiaryFixed = Color(0xFFDEE0FF)
+    val TertiaryFixedDim = Color(0xFFBAC3FF)
+    val OnTertiaryFixed = Color(0xFF00105C)
+    val OnTertiaryFixedVariant = Color(0xFF293CA0)
 }

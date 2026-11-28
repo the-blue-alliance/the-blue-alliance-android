@@ -21,6 +21,7 @@ import com.thebluealliance.android.data.repository.TeamRepository
 import com.thebluealliance.android.domain.model.Favorite
 import com.thebluealliance.android.domain.model.Media
 import com.thebluealliance.android.domain.model.ModelType
+import com.thebluealliance.android.domain.teamLabel
 import com.thebluealliance.android.ui.common.UserMessageBus
 import com.thebluealliance.android.util.addRoundedCorners
 import dagger.hilt.android.qualifiers.ApplicationContext
@@ -109,7 +110,7 @@ class TBAShortcutManager
             val (team, avatar) =
                 loadShortcutTeam(teamKey, teamRepository, season, attemptedMediaFetches)
                     ?: return null
-            val label = "${team.number} ${team.nickname}"
+            val label = teamLabel(team.number, team.nickname, team.name)
             val uri = "https://www.thebluealliance.com/team/${team.number}".toUri()
 
             return ShortcutInfoCompat
@@ -167,14 +168,14 @@ class TBAShortcutManager
         suspend fun requestPinShortcut(favorite: Favorite) {
             val shortcutInfo = favorite.getShortcutInfo(seasons.defaultSeason())
             if (shortcutInfo == null) {
-                userMessages.show("Failed to create shortcut")
+                userMessages.show("Couldn't create shortcut")
                 return
             }
 
             try {
                 val success = ShortcutManagerCompat.requestPinShortcut(context, shortcutInfo, null)
                 if (!success) {
-                    userMessages.show("Failed to add shortcut to home screen")
+                    userMessages.show("Couldn't add shortcut to home screen")
                 }
             } catch (e: IllegalStateException) {
                 // requestPinShortcut throws if the app is no longer in the foreground

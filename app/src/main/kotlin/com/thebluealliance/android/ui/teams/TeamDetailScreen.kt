@@ -56,6 +56,7 @@ import com.thebluealliance.android.domain.model.Event
 import com.thebluealliance.android.domain.model.Media
 import com.thebluealliance.android.domain.model.ModelType
 import com.thebluealliance.android.domain.model.Team
+import com.thebluealliance.android.domain.teamLabel
 import com.thebluealliance.android.shortcuts.ReportShortcutVisitEffect
 import com.thebluealliance.android.ui.common.EmptyBox
 import com.thebluealliance.android.ui.common.ErrorBox
@@ -69,12 +70,14 @@ import com.thebluealliance.android.ui.components.MediaTab
 import com.thebluealliance.android.ui.components.NotificationPreferencesSheet
 import com.thebluealliance.android.ui.components.ProseMaxWidth
 import com.thebluealliance.android.ui.components.ReadingWidthBox
+import com.thebluealliance.android.ui.components.ScreenContentWindowInsets
 import com.thebluealliance.android.ui.components.TBATab
 import com.thebluealliance.android.ui.components.TBATabRow
 import com.thebluealliance.android.ui.components.TBATopAppBar
 import com.thebluealliance.android.ui.components.TooltipIconButton
 import com.thebluealliance.android.ui.components.TopBarAction
 import com.thebluealliance.android.ui.components.TopBarYearPicker
+import com.thebluealliance.android.ui.components.detailOverflowActions
 import com.thebluealliance.android.ui.components.handCursor
 import com.thebluealliance.android.ui.components.mediaUrl
 import com.thebluealliance.android.ui.components.notificationPreferencesAction
@@ -171,13 +174,7 @@ fun TeamDetailScreen(
     if (showNotificationSheet) {
         NotificationPreferencesSheet(
             displayName =
-                uiState.team?.let {
-                    "Team ${it.number}" + (
-                        it.nickname?.let { n ->
-                            " - $n"
-                        } ?: ""
-                    )
-                }
+                uiState.team?.let { "Team ${teamLabel(it.number, it.nickname, it.name)}" }
                     ?: "Team",
             modelType = ModelType.TEAM,
             isFavorite = isFavorite,
@@ -191,6 +188,7 @@ fun TeamDetailScreen(
     }
 
     Scaffold(
+        contentWindowInsets = ScreenContentWindowInsets,
         topBar = {
             Column {
                 TBATopAppBar(
@@ -209,13 +207,8 @@ fun TeamDetailScreen(
                             title = {
                                 Text(
                                     text =
-                                        if (team !=
-                                            null
-                                        ) {
-                                            "${team.number} - ${team.nickname ?: ""}"
-                                        } else {
-                                            "Team"
-                                        },
+                                        team?.let { teamLabel(it.number, it.nickname, it.name) }
+                                            ?: "Team",
                                     maxLines = 1,
                                     overflow = TextOverflow.Ellipsis,
                                 )
@@ -255,7 +248,7 @@ fun TeamDetailScreen(
                             )
                         },
                     overflowActions =
-                        listOfNotNull(
+                        detailOverflowActions(
                             uiState.team?.let { team ->
                                 TopBarAction(
                                     label = "Share",
@@ -263,8 +256,12 @@ fun TeamDetailScreen(
                                     onClick = {
                                         context.shareTbaUrl(
                                             title =
-                                                "Team ${team.number} - " +
-                                                    (team.nickname ?: ""),
+                                                "Team " +
+                                                    teamLabel(
+                                                        team.number,
+                                                        team.nickname,
+                                                        team.name,
+                                                    ),
                                             url =
                                                 "https://www.thebluealliance.com/team/" +
                                                     "${team.number}",
@@ -272,15 +269,19 @@ fun TeamDetailScreen(
                                     },
                                 )
                             },
-                            if (viewModel.canPinShortcuts && !uiState.notFound) {
-                                TopBarAction(
-                                    label = "Add to home screen",
-                                    icon = TbaIcons.AddToHomeScreen,
-                                    onClick = viewModel::requestPinShortcut,
-                                )
-                            } else {
-                                null
-                            },
+                            search =
+                                TopBarAction("Search", TbaIcons.Search, onNavigateToSearch),
+                            pinShortcut =
+                                if (viewModel.canPinShortcuts) {
+                                    TopBarAction(
+                                        label = "Add to home screen",
+                                        icon = TbaIcons.AddToHomeScreen,
+                                        onClick = viewModel::requestPinShortcut,
+                                    )
+                                } else {
+                                    null
+                                },
+                            notFound = uiState.notFound,
                         ),
                 )
 
@@ -517,7 +518,7 @@ private fun InfoTab(
             if (team.rookieYear != null) {
                 item {
                     Text(
-                        text = "Rookie Year: ${team.rookieYear}",
+                        text = "Rookie year: ${team.rookieYear}",
                         style = MaterialTheme.typography.bodyMedium,
                         modifier = Modifier.padding(top = 8.dp),
                     )

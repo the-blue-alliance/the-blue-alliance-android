@@ -211,7 +211,7 @@ class TeamDetailViewModel
                         notifications,
                     )
                 } catch (_: Exception) {
-                    userMessages.show("Failed to save notification preferences")
+                    userMessages.show("Couldn't save notification preferences")
                 }
             }
         }
@@ -316,7 +316,7 @@ class TeamDetailViewModel
             if (failed.isEmpty()) return
             val cached = state.first()
             if (failed.any { cached.hasData(it) } && !refreshFailureReported.getAndSet(true)) {
-                userMessages.show("Couldn't refresh team")
+                userMessages.showRetry("Couldn't refresh team", ::refreshAll)
             }
         }
 

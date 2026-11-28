@@ -11,6 +11,12 @@ All of it is generated from the brand seed **#3F51B5** with Material Color Utili
 `SchemeFidelity`, the "color match" option in Material Theme Builder. It keeps the brand indigo as
 `primaryContainer` in both light and dark, and derives contrast-safe tones around it.
 
+Tertiary is the one exception. Fidelity picks the seed's complement for tertiary, which for TBA
+Blue is orange. Instead, the generator builds the tertiary roles from the seed's own palette at
+the standard (TonalSpot) tones: light tertiary T40, tertiaryContainer T90, onTertiaryContainer
+T30; dark tertiary T80, tertiaryContainer T30, onTertiaryContainer T90. So tertiary accents, such
+as the selected menu item, are tints of TBA Blue.
+
 This module holds tokens only, with no Material library dependency. Each app builds its own
 library's scheme from them, so all three stay one family:
 - Phone: `lightColorScheme` / `darkColorScheme` from the role tokens.

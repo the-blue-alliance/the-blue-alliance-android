@@ -6,16 +6,19 @@ import com.thebluealliance.android.data.repository.EventRepository
 import com.thebluealliance.android.data.repository.MatchRepository
 import com.thebluealliance.android.data.repository.MyTBARepository
 import com.thebluealliance.android.data.repository.TeamRepository
+import com.thebluealliance.android.domain.INFO_SEPARATOR
 import com.thebluealliance.android.domain.getFullLabel
 import com.thebluealliance.android.domain.model.Event
 import com.thebluealliance.android.domain.model.Favorite
 import com.thebluealliance.android.domain.model.Match
 import com.thebluealliance.android.domain.model.ModelType
 import com.thebluealliance.android.domain.model.Team
+import com.thebluealliance.android.domain.teamLabel
 import com.thebluealliance.android.messaging.DeviceRegistrationManager
 import com.thebluealliance.android.shortcuts.TBAShortcutManager
 import com.thebluealliance.android.ui.common.RefreshOutcome
 import com.thebluealliance.android.ui.common.RefreshableViewModel
+import com.thebluealliance.android.ui.common.UserMessageBus
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -25,6 +28,7 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
@@ -43,6 +47,7 @@ class MyTBAViewModel
         teamRepository: TeamRepository,
         eventRepository: EventRepository,
         matchRepository: MatchRepository,
+        private val userMessages: UserMessageBus,
     ) : RefreshableViewModel() {
         private val favoritesOutcome = MutableStateFlow(RefreshOutcome.PENDING)
         private val subscriptionsOutcome = MutableStateFlow(RefreshOutcome.PENDING)
@@ -151,8 +156,30 @@ class MyTBAViewModel
             viewModelScope.launch {
                 try {
                     myTBARepository.removeFavorite(favorite.modelKey, favorite.modelType)
+                } catch (e: CancellationException) {
+                    throw e
                 } catch (e: Exception) {
                     android.util.Log.w("MyTBAViewModel", "Failed to remove favorite", e)
+                    userMessages.showRetry("Couldn't remove favorite") { removeFavorite(favorite) }
+                    return@launch
+                }
+                userMessages.showUndo("Removed from favorites") { restoreFavorite(favorite) }
+            }
+        }
+
+        private fun restoreFavorite(favorite: Favorite) {
+            viewModelScope.launch {
+                // An Undo left up after signing out has no account to restore to.
+                if (!authRepository.isSignedIn()) return@launch
+                try {
+                    myTBARepository.addFavorite(favorite.modelKey, favorite.modelType)
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    android.util.Log.w("MyTBAViewModel", "Failed to restore favorite", e)
+                    userMessages.showRetry(
+                        "Couldn't restore favorite",
+                    ) { restoreFavorite(favorite) }
                 }
             }
         }
@@ -162,19 +189,62 @@ class MyTBAViewModel
             modelType: Int,
         ) {
             viewModelScope.launch {
+                val isFavorited =
+                    uiState.value.favorites.any {
+                        it.modelKey == modelKey && it.modelType == modelType
+                    }
+                val previous =
+                    uiState.value.subscriptions
+                        .firstOrNull { it.modelKey == modelKey && it.modelType == modelType }
+                        ?.notifications
+                        .orEmpty()
                 try {
-                    val isFavorited =
-                        uiState.value.favorites.any {
-                            it.modelKey == modelKey && it.modelType == modelType
-                        }
                     myTBARepository.updatePreferences(
                         modelKey = modelKey,
                         modelType = modelType,
                         favorite = isFavorited,
                         notifications = emptyList(),
                     )
+                } catch (e: CancellationException) {
+                    throw e
                 } catch (e: Exception) {
                     android.util.Log.w("MyTBAViewModel", "Failed to remove subscription", e)
+                    userMessages.showRetry("Couldn't remove notifications") {
+                        removeSubscription(modelKey, modelType)
+                    }
+                    return@launch
+                }
+                if (previous.isEmpty()) {
+                    userMessages.show("Removed from notifications")
+                } else {
+                    userMessages.showUndo("Removed from notifications") {
+                        restoreSubscription(modelKey, modelType, previous)
+                    }
+                }
+            }
+        }
+
+        private fun restoreSubscription(
+            modelKey: String,
+            modelType: Int,
+            notifications: List<String>,
+        ) {
+            viewModelScope.launch {
+                if (!authRepository.isSignedIn()) return@launch
+                try {
+                    // Read now, so restoring notifications keeps a favorite change made since.
+                    val favorite =
+                        myTBARepository.observeFavorites().first().any {
+                            it.modelKey == modelKey && it.modelType == modelType
+                        }
+                    myTBARepository.updatePreferences(modelKey, modelType, favorite, notifications)
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    android.util.Log.w("MyTBAViewModel", "Failed to restore subscription", e)
+                    userMessages.showRetry("Couldn't restore notifications") {
+                        restoreSubscription(modelKey, modelType, notifications)
+                    }
                 }
             }
         }
@@ -182,7 +252,8 @@ class MyTBAViewModel
         fun refresh() {
             viewModelScope.launch {
                 if (!authRepository.isSignedIn()) return@launch
-                refreshing(
+                refreshingReported(
+                    { reportFailedRefresh(MyTBATab.entries, ::refresh) },
                     { tracked(favoritesOutcome) { myTBARepository.refreshFavorites() } },
                     { tracked(subscriptionsOutcome) { myTBARepository.refreshSubscriptions() } },
                 )
@@ -192,17 +263,37 @@ class MyTBAViewModel
         fun refreshTab(tab: MyTBATab) {
             viewModelScope.launch {
                 if (!authRepository.isSignedIn()) return@launch
+                val report = suspend { reportFailedRefresh(listOf(tab)) { refreshTab(tab) } }
                 when (tab) {
                     MyTBATab.FAVORITES ->
-                        refreshing({
+                        refreshingReported(report, {
                             tracked(favoritesOutcome) { myTBARepository.refreshFavorites() }
                         })
                     MyTBATab.NOTIFICATIONS ->
-                        refreshing({
+                        refreshingReported(report, {
                             tracked(subscriptionsOutcome) { myTBARepository.refreshSubscriptions() }
                         })
                 }
             }
+        }
+
+        // A tab that failed with nothing cached shows its error screen instead.
+        private suspend fun reportFailedRefresh(
+            tabs: List<MyTBATab>,
+            retry: () -> Unit,
+        ) {
+            val failedOverCache =
+                tabs.any { tab ->
+                    when (tab) {
+                        MyTBATab.FAVORITES ->
+                            favoritesOutcome.value == RefreshOutcome.FAILED &&
+                                myTBARepository.observeFavorites().first().isNotEmpty()
+                        MyTBATab.NOTIFICATIONS ->
+                            subscriptionsOutcome.value == RefreshOutcome.FAILED &&
+                                myTBARepository.observeSubscriptions().first().isNotEmpty()
+                    }
+                }
+            if (failedOverCache) userMessages.showRetry("Couldn't refresh myTBA", retry)
         }
 
         private suspend fun tracked(
@@ -242,9 +333,7 @@ internal fun buildMyTBADisplayNames(
     val teamsByKey = teams.associateBy { it.key }
     return buildMap {
         teams.forEach { team ->
-            val label = team.nickname ?: team.name
-            val name = if (label.isNullOrBlank()) "${team.number}" else "${team.number} - $label"
-            put(team.key, name)
+            put(team.key, teamLabel(team.number, team.nickname, team.name))
         }
         events.forEach { event ->
             put(event.key, "${event.year} ${event.name}")
@@ -252,7 +341,7 @@ internal fun buildMyTBADisplayNames(
         matches.forEach { match ->
             val event = eventsByKey[match.eventKey] ?: return@forEach
             val label = match.getFullLabel(event.playoffType)
-            put(match.key, "$label - ${event.year} ${event.name}")
+            put(match.key, "$label$INFO_SEPARATOR${event.year} ${event.name}")
         }
         // event_team ("{eventKey}_{teamKey}") → "2471 @ 2024 <Event>", falling back to the
         // parsed key parts when the team/event aren't cached locally (#1460).
