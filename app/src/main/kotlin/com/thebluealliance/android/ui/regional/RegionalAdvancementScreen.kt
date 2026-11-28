@@ -297,7 +297,11 @@ private fun regionalColumnContentWidths(rankings: List<RegionalRanking>): List<D
             maxOf(
                 headerWords("Qualified"),
                 widest(
-                    rankings.flatMap { it.advancementMethod.orEmpty().split(' ') },
+                    rankings.flatMap {
+                        advancementLabel(
+                            it.advancementMethod,
+                        ).orEmpty().split(' ')
+                    },
                     typography.labelSmall,
                 ) + BADGE_PADDING * 2,
             ),
@@ -459,7 +463,7 @@ private fun RegionalRankingRow(
                 modifier = Modifier.regionalColumn(this, 5, columnWidths),
             )
             AdvancementBadge(
-                method = ranking.advancementMethod,
+                method = advancementLabel(ranking.advancementMethod),
                 modifier = Modifier.regionalColumn(this, 6, columnWidths),
             )
         }
@@ -506,6 +510,9 @@ private fun EventScoreCell(
         )
     }
 }
+
+/** The Qualified badge's text for a team's championship status, or null for no badge. */
+internal fun advancementLabel(cmpStatus: String?): String? = cmpStatus?.takeIf { it.isNotBlank() }
 
 @Composable
 private fun AdvancementBadge(
