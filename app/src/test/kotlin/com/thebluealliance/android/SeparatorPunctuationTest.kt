@@ -5,18 +5,29 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import java.io.File
 
-/** STYLE_GUIDE.md "Dashes and separators": our own text never separates with " - " or an em dash. */
+/**
+ * STYLE_GUIDE.md "Dashes and separators": our own text never separates with " - ", " / ", " | " or an
+ * em dash, and never writes a range with "to".
+ */
 class SeparatorPunctuationTest {
     private val repoRoot: File =
         generateSequence(File("").absoluteFile) { it.parentFile }
             .first { File(it, "settings.gradle.kts").isFile && File(it, "wear").isDirectory }
 
-    // Intentional uses, as (path suffix, literal text): keep this list short and explained.
+    // Intentional uses, as (path suffix, whole literal text): keep this list short and explained.
     private val allowlist =
         listOf(
             // TV splits server event names ("District - Event") onto two lines.
-            "tv/src/main/kotlin/com/thebluealliance/android/tv/ui/events/EventsScreen.kt" to " - ",
+            "tv/ui/events/EventsScreen.kt" to Regex(" - "),
+            // A ratio, "12 / 80 (15.0%)", not a separator.
+            "ui/events/detail/tabs/EventInsightsTab.kt" to
+                Regex(Regex.escape("\$success / \$opportunities (%.1f%%)")),
+            // JavaScript division in the pit map's injected script.
+            "ui/events/detail/PitMapScreen.kt" to
+                Regex(".*getBoundingClientRect.*", RegexOption.DOT_MATCHES_ALL),
         )
+
+    private val modules = listOf("app", "wear", "tv", "core-theme", "core-network")
 
     /** A string literal's text, with `${…}` templates blanked to "X", and the line it starts on. */
     data class Literal(
@@ -25,16 +36,21 @@ class SeparatorPunctuationTest {
     )
 
     private val hyphenSeparator = Regex("""[\s ]-[\s ]|^-[\s ]|[\s ]-$""")
+    private val slashOrPipeSeparator = Regex("""[\s ][/|][\s ]""")
+    private val toRange = Regex("""(\bX|\d) to (X\b|\d)""")
 
     private fun offends(literal: Literal): Boolean = offends(literal.text)
 
     private fun offends(text: String): Boolean =
-        hyphenSeparator.containsMatchIn(text) || (text.contains('—') && text != "—")
+        hyphenSeparator.containsMatchIn(text) ||
+            slashOrPipeSeparator.containsMatchIn(text) ||
+            toRange.containsMatchIn(text) ||
+            (text.contains('—') && text != "—")
 
     @Test
     fun `own text uses a middle dot or en dash, not a spaced hyphen or em dash, as a separator`() {
         val violations = mutableListOf<String>()
-        for (module in listOf("app", "wear", "tv")) {
+        for (module in modules) {
             File(repoRoot, "$module/src")
                 .walkTopDown()
                 .onEnter { it.name !in setOf("test", "androidTest", "build") }
@@ -42,7 +58,13 @@ class SeparatorPunctuationTest {
                     it.isFile &&
                         (
                             it.extension == "kt" ||
-                                (it.extension == "xml" && "/res/" in it.invariantSeparatorsPath)
+                                (
+                                    it.extension == "xml" &&
+                                        (
+                                            "/res/" in it.invariantSeparatorsPath ||
+                                                it.name == "AndroidManifest.xml"
+                                        )
+                                )
                         )
                 }.forEach { file ->
                     val rel = file.relativeTo(repoRoot).invariantSeparatorsPath
@@ -60,7 +82,7 @@ class SeparatorPunctuationTest {
                         .filterNot { lit ->
                             allowlist.any { (path, text) ->
                                 rel.endsWith(path) &&
-                                    lit.text == text
+                                    text.matches(lit.text)
                             }
                         }.forEach { violations += "$rel:${it.line}: \"${it.text}\"" }
                 }
@@ -69,6 +91,59 @@ class SeparatorPunctuationTest {
             "Use \" · \" between pieces of info and \" – \" for ranges (STYLE_GUIDE.md):\n" +
                 violations.joinToString("\n")
         }
+    }
+
+    // Source patterns the literal scanner can't see, since it blanks templates to "X".
+    private val sourceRules =
+        listOf(
+            Regex("""[$][{]?[\w.!?]*[Ss]core\w*[}]?-[$]""") to
+                "a score pair is \"199 – 140\", not \"199-140\"",
+            Regex(""""[^"\n]*[$][{]?[\w.!?]*[Nn]ickname""") to
+                "build \"254 · Nickname\" with teamLabel()",
+        )
+
+    private fun lineAt(
+        source: String,
+        index: Int,
+    ): Int = source.substring(0, index).count { it == '\n' } + 1
+
+    private fun sourceViolations(source: String): List<Pair<Int, String>> =
+        sourceRules.flatMap { (rule, why) ->
+            rule.findAll(source).map { m -> lineAt(source, m.range.first) to why }
+        }
+
+    @Test
+    fun `score pairs use an en dash and team labels use teamLabel`() {
+        val violations = mutableListOf<String>()
+        for (module in modules) {
+            File(repoRoot, "$module/src")
+                .walkTopDown()
+                .onEnter { it.name !in setOf("test", "androidTest", "build") }
+                .filter { it.isFile && it.extension == "kt" && it.name != "TeamLabel.kt" }
+                .forEach { file ->
+                    val rel = file.relativeTo(repoRoot).invariantSeparatorsPath
+                    sourceViolations(file.readText()).forEach { (line, why) ->
+                        violations += "$rel:$line: $why"
+                    }
+                }
+        }
+        assertTrue(violations.isEmpty()) { violations.joinToString("\n") }
+    }
+
+    @Test
+    fun `source rules flag hyphenated scores and hand-built team labels only`() {
+        val d = "$"
+        listOf(
+            """"Last: $d{label} ${d}redScore-${d}blueScore"""",
+            """"$d{data.lastRedScore}-$d{data.lastBlueScore}"""",
+            """"$d{team.number} · $d{team.nickname}"""",
+            """"Team ${d}number - ${d}nickname"""",
+        ).forEach { src -> assertTrue(sourceViolations(src).isNotEmpty(), src) }
+        listOf(
+            """"$d{ranking.wins}-$d{ranking.losses}-$d{ranking.ties}"""",
+            """"QF${d}setNumber-${d}matchNumber"""",
+            """teamLabel(team.number, team.nickname, team.name)""",
+        ).forEach { src -> assertTrue(sourceViolations(src).isEmpty(), src) }
     }
 
     @Test
@@ -82,8 +157,17 @@ class SeparatorPunctuationTest {
             "val t = \"a\\u00A0-\\u00A0b\"",
             "val t = \"a\\t-\\tb\"",
             "val t = \"\"\"a — b\"\"\"",
+            """val t = "OPR / DPR"""",
+            """val t = "Week | Event"""",
+            """val t = "$d{start} to $d{end}"""",
+            """val t = "Mar 20 to 22"""",
         ).forEach { src -> assertTrue(kotlinLiterals(src).any(::offends), src) }
-        assertTrue(xmlTexts("<string name=\"x\">Offline\n  — %1${d}s</string>").any(::offends))
+        listOf(
+            "<string name=\"x\">Offline\n  — %1${d}s</string>",
+            "<plurals name=\"x\"><item quantity=\"other\">%1${d}d - pts</item></plurals>",
+            "<ImageView android:contentDescription=\"Team — avatar\" />",
+            "<application android:label=\"TBA - Debug\" />",
+        ).forEach { src -> assertTrue(xmlTexts(src).any(::offends), src) }
     }
 
     @Test
@@ -96,6 +180,8 @@ class SeparatorPunctuationTest {
             "/* a - b\n \"c - d\" */ val x = 1",
             "Log.d(\n    TAG,\n    \"updated — no event\",\n)",
             """val c = '"'; val s = "a-b"""",
+            """val url = "https://www.thebluealliance.com/team/$d{n}"""",
+            """Text("Add to home screen")""",
         ).forEach { src -> assertTrue(kotlinLiterals(src).none(::offends), src) }
         assertTrue(xmlTexts("<!-- a — b -->\n<string name=\"x\">R2-8</string>").none(::offends))
     }
@@ -215,7 +301,10 @@ class SeparatorPunctuationTest {
         }
     }
 
-    /** `<string>` bodies and `android:text` values in XML [source], outside comments, with entities decoded. */
+    /**
+     * `<string>` and `<item>` (plurals, arrays) bodies and text attributes in XML [source], outside
+     * comments, with entities decoded.
+     */
     private fun xmlTexts(source: String): List<Literal> {
         val s =
             source.replace(
@@ -223,10 +312,13 @@ class SeparatorPunctuationTest {
             ) { m -> m.value.replace(Regex("[^\n]"), " ") }
         val bodies =
             Regex(
-                """<string\b[^>]*>(.*?)</string>""",
+                """<(?:string|item)\b[^>]*>(.*?)</(?:string|item)>""",
                 RegexOption.DOT_MATCHES_ALL,
             ).findAll(s)
-        val attrs = Regex("""android:text="([^"]*)"""").findAll(s)
+        val attrs =
+            Regex(
+                """android:(?:text|contentDescription|hint|label|title|summary|description)="([^"]*)"""",
+            ).findAll(s)
         return (bodies + attrs)
             .map { m ->
                 val group = m.groups[1]!!
