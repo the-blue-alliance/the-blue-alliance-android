@@ -59,6 +59,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.constrainHeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.offset
+import com.thebluealliance.android.domain.INFO_SEPARATOR
 import com.thebluealliance.android.domain.model.EventCOPRs
 import com.thebluealliance.android.domain.model.EventInsights
 import com.thebluealliance.android.domain.model.EventOPRs
@@ -308,7 +309,7 @@ fun EventInsightsTab(
             }
             is StatType.QualInsights -> {
                 InsightsView(
-                    title = "Qual Insights",
+                    title = "Qual insights",
                     insightsData = insights?.qual,
                     onShowStatSelector = { showStatSelector = true },
                     statSelectorFocus = statSelectorFocus.requester,
@@ -318,7 +319,7 @@ fun EventInsightsTab(
             }
             is StatType.PlayoffInsights -> {
                 InsightsView(
-                    title = "Playoff Insights",
+                    title = "Playoff insights",
                     insightsData = insights?.playoff,
                     onShowStatSelector = { showStatSelector = true },
                     statSelectorFocus = statSelectorFocus.requester,
@@ -357,7 +358,7 @@ private fun StatSelectorDialog(
 ) {
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Select Stat Type") },
+        title = { Text("Stat type") },
         text = {
             // The dialog is its own window with its own input mode: read the mode the choice was
             // made with here, inside the dialog, not from the screen behind it.
@@ -366,7 +367,7 @@ private fun StatSelectorDialog(
             LazyColumn(modifier = Modifier.selectableGroup()) {
                 item {
                     StatTypeOption(
-                        label = "OPRs (OPR / DPR / CCWM)",
+                        label = "OPRs (OPR, DPR, CCWM)",
                         selected = currentSelection is StatType.StandardOPRs,
                         onClick = { onSelect(StatType.StandardOPRs) },
                     )
@@ -374,7 +375,7 @@ private fun StatSelectorDialog(
 
                 item {
                     StatTypeOption(
-                        label = "Qual Insights",
+                        label = "Qual insights",
                         selected = currentSelection is StatType.QualInsights,
                         onClick = { onSelect(StatType.QualInsights) },
                     )
@@ -382,7 +383,7 @@ private fun StatSelectorDialog(
 
                 item {
                     StatTypeOption(
-                        label = "Playoff Insights",
+                        label = "Playoff insights",
                         selected = currentSelection is StatType.PlayoffInsights,
                         onClick = { onSelect(StatType.PlayoffInsights) },
                     )
@@ -467,8 +468,8 @@ private fun InsightsView(
 ) {
     val insightHeader =
         when (title) {
-            "Qual Insights" -> "Qual Insight"
-            "Playoff Insights" -> "Playoff Insight"
+            "Qual insights" -> "Qual insight"
+            "Playoff insights" -> "Playoff insight"
             else -> "Insight"
         }
 
@@ -606,7 +607,7 @@ private fun parseInsightsData(jsonObject: JsonObject): List<InsightItem> {
                     val matchName = (value[2] as? JsonPrimitive)?.content ?: ""
                     items.add(InsightItem(formattedName, "$score ($matchName)"))
                 } else if (value.size == 3) {
-                    // Format as: event total / alliance avg / team avg
+                    // Format as: event total · alliance avg · team avg
                     val total = (value[0] as? JsonPrimitive)?.doubleOrNull ?: 0.0
                     val allianceAvg = (value[1] as? JsonPrimitive)?.doubleOrNull ?: 0.0
                     val teamAvg = (value[2] as? JsonPrimitive)?.doubleOrNull ?: 0.0
@@ -621,9 +622,11 @@ private fun parseInsightsData(jsonObject: JsonObject): List<InsightItem> {
                     items.add(
                         InsightItem(
                             formattedName,
-                            "$totalStr total / ${"%.2f".format(
-                                allianceAvg,
-                            )} alliance / ${"%.2f".format(teamAvg)} team",
+                            listOf(
+                                "$totalStr total",
+                                "%.2f alliance".format(allianceAvg),
+                                "%.2f team".format(teamAvg),
+                            ).joinToString(INFO_SEPARATOR),
                         ),
                     )
                 } else {
