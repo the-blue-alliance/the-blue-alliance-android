@@ -259,11 +259,8 @@ private fun regionalColumnMinWidths(rankings: List<RegionalRanking>): List<Dp> {
                     typography.labelLarge,
                 ),
                 widths.widestValue(
-                    rankings.flatMap {
-                        advancementLabel(
-                            it.advancementMethod,
-                        )?.split(' ').orEmpty()
-                    },
+                    // Whole labels, so "Regional Pool" and "Event award" stay on one line.
+                    rankings.mapNotNull { advancementLabel(it.advancementMethod) },
                     typography.labelSmall,
                 ) + BADGE_PADDING * 2,
             )
