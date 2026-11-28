@@ -25,7 +25,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
@@ -408,9 +407,8 @@ private fun rookieBonusLabel(rookieBonus: Int): String? =
 @Composable
 private fun districtColumnMinWidths(rankings: List<DistrictRanking>): List<Dp> {
     val widths = rememberTableTextWidths()
-    val strings = rememberQuantityStrings()
     val typography = MaterialTheme.typography
-    return remember(rankings, typography, widths, strings) {
+    return remember(rankings, typography, widths) {
         val rows = rankings.map(::districtRowValues)
 
         fun points(values: List<Int?>) = values.map { it?.toString() ?: NO_VALUE } + NO_VALUE
@@ -426,7 +424,7 @@ private fun districtColumnMinWidths(rankings: List<DistrictRanking>): List<Dp> {
                     typography.bodyMedium,
                 ),
                 widths.widestValue(
-                    rows.map { strings.get(R.plurals.points_short, it.total) },
+                    rows.map { districtTotalLabel(it.total) },
                     typography.labelLarge,
                 ),
             )
@@ -508,7 +506,7 @@ private fun TableScope.DistrictRankingRow(
                 modifier = Modifier.tableColumn(this, 5),
             )
             TableValueCell(
-                value = pluralStringResource(R.plurals.points_short, row.total, row.total),
+                value = districtTotalLabel(row.total),
                 style = MaterialTheme.typography.labelLarge,
                 modifier = Modifier.tableColumn(this, 6),
             )
@@ -516,6 +514,9 @@ private fun TableScope.DistrictRankingRow(
         TableRowDivider()
     }
 }
+
+/** A Total points cell: the bare number, since the column header already says points. */
+internal fun districtTotalLabel(total: Int): String = total.toString()
 
 /** DCMPs with divisions report division + finals as separate districtCmp entries; sum them. */
 internal fun dcmpPoints(eventPoints: List<DistrictEventPoints>): Int? {
