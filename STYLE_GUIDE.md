@@ -76,9 +76,12 @@ Four marks, each with one job:
   `INFO_SEPARATOR` from the same file.
 - Text that is only read aloud (a `contentDescription` or a complication description) uses commas
   and periods, not " · ", since screen readers may say "middle dot".
-- Never use a spaced hyphen (" - ") or an em dash as a separator in our own text.
-  `SeparatorPunctuationTest` scans `strings.xml`, layout text and Kotlin string literals in
-  `app/`, `wear/` and `tv/` and fails on either; intentional cases go in its allowlist.
+- A score pair is "199 – 140", never "199-140". A ratio keeps its slash ("12 / 80"); a list of
+  terms uses commas ("OPR, DPR, CCWM").
+- Never use a spaced hyphen (" - "), " / ", " | " or an em dash as a separator, or "to" for a
+  range, in our own text. `SeparatorPunctuationTest` scans string resources (plurals too), XML text
+  attributes and Kotlin string literals in every module, plus hyphenated scores and team labels
+  built without `teamLabel()`; intentional cases go in its allowlist.
 - Server data is shown as-is, hyphens and all.
 
 ## Terminology

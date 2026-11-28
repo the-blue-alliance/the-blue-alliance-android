@@ -246,7 +246,7 @@ class TeamTrackingWidget : GlanceAppWidget() {
                 ) {
                     return null
                 }
-                return "Last: $lastMatchLabel $lastRedScore-$lastBlueScore"
+                return "Last: $lastMatchLabel $lastRedScore – $lastBlueScore"
             }
 
         /** Subtitle line: "record at event", "record", "event", or "Upcoming/No events". */
@@ -696,7 +696,7 @@ class TeamTrackingWidget : GlanceAppWidget() {
                     )
                     Spacer(modifier = GlanceModifier.defaultWeight())
                     Text(
-                        text = "${data.lastRedScore}-${data.lastBlueScore}",
+                        text = "${data.lastRedScore} – ${data.lastBlueScore}",
                         style =
                             TextStyle(
                                 color = GlanceTheme.colors.onSurface,
