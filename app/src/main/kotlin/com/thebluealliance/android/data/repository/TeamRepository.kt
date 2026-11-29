@@ -11,10 +11,16 @@ import com.thebluealliance.android.data.local.entity.TeamEventStatusEntity
 import com.thebluealliance.android.data.mappers.toDomain
 import com.thebluealliance.android.data.mappers.toEntity
 import com.thebluealliance.android.data.remote.TbaApi
+import com.thebluealliance.android.data.remote.dto.TeamDto
 import com.thebluealliance.android.domain.model.Media
 import com.thebluealliance.android.domain.model.Team
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.withContext
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -46,22 +52,34 @@ class TeamRepository
         ): Flow<List<Media>> =
             mediaDao.observeByTeamYear(teamKey, year).map { list -> list.map { it.toDomain() } }
 
-        /** @return number of teams fetched */
-        suspend fun refreshTeamsPage(page: Int): Int {
-            val dtos = api.getTeams(page)
-            teamDao.insertAll(dtos.map { it.toEntity() })
-            return dtos.size
-        }
+        /** Whether any team is cached, without loading the list. */
+        suspend fun hasTeams(): Boolean = teamDao.getCount() > 0
 
         /**
          * Pages through the full teams list until an empty page. The API pages by 500
          * team numbers, so a fixed page range goes stale as rookie numbers grow.
+         *
+         * Every page is fetched before one write, so the list observers re-query once, not once
+         * per page. A failed page writes nothing and leaves the cached teams as they were.
          */
         suspend fun refreshAllTeams() {
-            var page = 0
-            while (refreshTeamsPage(page) > 0) {
-                page++
+            val dtos = mutableListOf<TeamDto>()
+            var firstPage = 0
+            while (true) {
+                val pages =
+                    coroutineScope {
+                        (firstPage until firstPage + TEAM_PAGES_IN_FLIGHT)
+                            .map { page -> async { api.getTeams(page) } }
+                            .awaitAll()
+                    }
+                val filled = pages.takeWhile { it.isNotEmpty() }
+                filled.forEach { dtos += it }
+                if (filled.size < pages.size) break
+                firstPage += TEAM_PAGES_IN_FLIGHT
             }
+            if (dtos.isEmpty()) return
+            val entities = withContext(Dispatchers.Default) { dtos.map { it.toEntity() } }
+            teamDao.insertAll(entities)
         }
 
         fun observeEventTeamKeys(eventKey: String): Flow<List<String>> =
@@ -105,5 +123,10 @@ class TeamRepository
         ) {
             val pitLocation = api.getTeamEventStatus(teamKey, eventKey)?.pitLocation
             teamEventStatusDao.insert(TeamEventStatusEntity(teamKey, eventKey, pitLocation))
+        }
+
+        private companion object {
+            /** Pages fetched at once: the 27 requests (26 pages and the empty end) take 7 rounds. */
+            const val TEAM_PAGES_IN_FLIGHT = 4
         }
     }

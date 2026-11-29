@@ -37,6 +37,7 @@ class TeamsViewModelRetryTest {
         every { Log.w(any(), any<String>(), any()) } returns 0
         every { teams.observeAllTeams() } returns flowOf(listOf(team))
         coEvery { teams.refreshAllTeams() } throws UnknownHostException()
+        coEvery { teams.hasTeams() } returns true
     }
 
     @AfterEach
@@ -68,9 +69,22 @@ class TeamsViewModelRetryTest {
         }
 
     @Test
+    fun `the cached-teams check counts rows instead of loading the list`() =
+        runTest {
+            every { teams.observeAllTeams() } returns flowOf(emptyList())
+            viewModel()
+            bus.messages.test {
+                assertEquals("Couldn't refresh teams", awaitItem().text)
+                cancelAndIgnoreRemainingEvents()
+            }
+            coVerify { teams.hasTeams() }
+        }
+
+    @Test
     fun `a failed refresh with nothing cached leaves it to the error screen`() =
         runTest {
             every { teams.observeAllTeams() } returns flowOf(emptyList())
+            coEvery { teams.hasTeams() } returns false
             viewModel()
             bus.messages.test { expectNoEvents() }
         }
