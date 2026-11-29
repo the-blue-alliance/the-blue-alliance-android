@@ -1,7 +1,8 @@
 package com.thebluealliance.android.ui.events.detail.tabs
 
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.MutableTransitionState
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -14,12 +15,14 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -101,6 +104,25 @@ private val RankingSortStateSaver =
             )
         },
     )
+
+private val ExpandedTeamsSaver =
+    listSaver<Set<String>, String>(save = { it.toList() }, restore = { it.toSet() })
+
+/**
+ * Where the first visible row's team lands once [old] is re-sorted into [new], so a sort keeps
+ * that team in place the way a list keyed by team would. [firstVisibleItemIndex] counts the
+ * table's sticky header as item 0. Null when the header is first or the team is gone: the list
+ * then keeps its position.
+ */
+internal fun rankingAnchorIndex(
+    firstVisibleItemIndex: Int,
+    old: List<Ranking>,
+    new: List<Ranking>,
+): Int? {
+    val team = old.getOrNull(firstVisibleItemIndex - 1)?.teamKey ?: return null
+    val index = new.indexOfFirst { it.teamKey == team }
+    return if (index < 0) null else index + 1
+}
 
 internal fun rankingHeaderLabels(rankingSortOrders: List<RankingSortOrder>?): Pair<String, String> {
     val primaryLabel = rankingSortOrders?.getOrNull(0)?.name?.takeIf { it.isNotBlank() } ?: "RS"
@@ -185,6 +207,10 @@ fun EventRankingsTab(
         remember(rankings, sortState) {
             sortRankings(rankings, sortState)
         }
+    var expandedTeams by rememberSaveable(stateSaver = ExpandedTeamsSaver) {
+        mutableStateOf(emptySet<String>())
+    }
+    val listState = rememberLazyListState()
 
     // Narrow windows widen the columns whose header words would otherwise break, and scroll
     // sideways if even that doesn't fit.
@@ -200,6 +226,7 @@ fun EventRankingsTab(
         weights = COLUMN_WEIGHTS,
         minWidths = minWidths,
         frozenColumns = FROZEN_COLUMNS,
+        listState = listState,
         contentPadding = innerPadding,
         header = {
             RankingHeaderRow(
@@ -207,20 +234,72 @@ fun EventRankingsTab(
                 secondaryLabel = secondaryLabel,
                 sortState = sortState,
                 onSortSelected = { selectedColumn ->
-                    sortState = nextRankingSortState(sortState, selectedColumn)
+                    val next = nextRankingSortState(sortState, selectedColumn)
+                    keepFirstVisibleTeam(listState, sortedRankings, sortRankings(rankings, next))
+                    sortState = next
                 },
             )
         },
     ) { table ->
-        items(sortedRankings, key = { "${it.eventKey}_${it.teamKey}" }) { ranking ->
+        // Rows are keyed by position, not team, so a sort hands each on-screen row its new team
+        // instead of composing a fresh row for every team that sorts into view.
+        items(sortedRankings.size) { index ->
+            val ranking = sortedRankings[index]
             table.RankingItem(
                 ranking = ranking,
                 sortOrders = rankingSortOrders,
                 extraStatsInfo = rankingExtraStatsInfo,
                 onTeamClick = onTeamClick,
+                expanded = ranking.teamKey in expandedTeams,
+                onToggleExpanded = { team ->
+                    expandedTeams =
+                        if (team in expandedTeams) expandedTeams - team else expandedTeams + team
+                },
             )
         }
     }
+}
+
+private fun chevronAngle(expanded: Boolean) = if (expanded) 180f else 0f
+
+/**
+ * A rankings row's chevron turn and details reveal. Rows are keyed by position, so a sort can hand
+ * a row another team: if that team's expanded state differs, [show] starts both afresh at it
+ * instead of animating, and only a tap animates. A team that sorts into a row in the same state
+ * reuses the row's animations, so a sort creates none for most rows.
+ */
+private class RankingRowMotion(
+    private var team: String,
+    expanded: Boolean,
+) {
+    var details = MutableTransitionState(expanded)
+        private set
+    var chevron = Animatable(chevronAngle(expanded))
+        private set
+
+    fun show(
+        team: String,
+        expanded: Boolean,
+    ) {
+        if (team != this.team) {
+            this.team = team
+            if (details.targetState != expanded) {
+                details = MutableTransitionState(expanded)
+                chevron = Animatable(chevronAngle(expanded))
+            }
+        }
+        details.targetState = expanded
+    }
+}
+
+/** Scrolls so the first visible row's team stays put through a re-sort (see [rankingAnchorIndex]). */
+private fun keepFirstVisibleTeam(
+    listState: LazyListState,
+    old: List<Ranking>,
+    new: List<Ranking>,
+) {
+    val index = rankingAnchorIndex(listState.firstVisibleItemIndex, old, new) ?: return
+    listState.requestScrollToItem(index, listState.firstVisibleItemScrollOffset)
 }
 
 /** The rankings table's layout in a [windowWidth]-wide window (see [tableColumnLayout]). */
@@ -373,13 +452,14 @@ private fun TableScope.RankingItem(
     sortOrders: List<RankingSortOrder>?,
     extraStatsInfo: List<RankingSortOrder>?,
     onTeamClick: (String) -> Unit,
+    expanded: Boolean,
+    onToggleExpanded: (String) -> Unit,
 ) {
-    var expanded by rememberSaveable(ranking.teamKey) { mutableStateOf(false) }
-    val rotationAngle by animateFloatAsState(
-        targetValue = if (expanded) 180f else 0f,
-        animationSpec = TBAMotionTokens.fastSpatialSpec(),
-        label = "chevron_rotation",
-    )
+    val motion = remember { RankingRowMotion(ranking.teamKey, expanded) }
+    motion.show(ranking.teamKey, expanded)
+    LaunchedEffect(motion.chevron, expanded) {
+        motion.chevron.animateTo(chevronAngle(expanded), TBAMotionTokens.fastSpatialSpec())
+    }
 
     val strings = rememberQuantityStrings()
     // The first two sort order values, without labels (the header has them).
@@ -405,7 +485,7 @@ private fun TableScope.RankingItem(
                     // The cells below clear their own semantics, so the row reads as one stop with
                     // column names; the team cell stays a separate target.
                     .semantics { contentDescription = rowDescription }
-                    .expandableRow(expanded) { expanded = !expanded },
+                    .expandableRow(expanded) { onToggleExpanded(ranking.teamKey) },
             frozen = {
                 TableRankCell(ranking.rank, Modifier.tableColumn(this, 0))
                 TableTeamCell(
@@ -439,7 +519,7 @@ private fun TableScope.RankingItem(
                 contentDescription = null,
                 modifier =
                     Modifier
-                        .rotate(rotationAngle)
+                        .rotate(motion.chevron.value)
                         .tableColumn(this, 5)
                         .padding(horizontal = TableColumnGutter, vertical = TableCellPadding),
                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -447,7 +527,7 @@ private fun TableScope.RankingItem(
         }
 
         AnimatedVisibility(
-            visible = expanded,
+            visibleState = motion.details,
             enter =
                 expandVertically(
                     animationSpec = TBAMotionTokens.defaultSpatialSpec(),
