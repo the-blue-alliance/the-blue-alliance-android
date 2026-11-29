@@ -147,6 +147,7 @@ class EventDetailViewModelLoadTest {
                 authRepository = mockk(relaxed = true),
                 shortcutManager = mockk(relaxed = true),
                 userMessages = bus,
+                defaultDispatcher = Dispatchers.Main,
             )
         backgroundScope.launch(
             UnconfinedTestDispatcher(testScheduler),

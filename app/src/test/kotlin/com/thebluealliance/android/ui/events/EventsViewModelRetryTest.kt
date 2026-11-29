@@ -85,6 +85,7 @@ class EventsViewModelRetryTest {
             myTBARepository = mockk { every { observeFavorites() } returns flowOf(emptyList()) },
             authRepository = mockk { every { isSignedIn() } returns false },
             userMessages = bus,
+            defaultDispatcher = Dispatchers.Main,
         )
 
     @Test

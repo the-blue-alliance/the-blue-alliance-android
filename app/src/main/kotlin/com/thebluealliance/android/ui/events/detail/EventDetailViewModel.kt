@@ -9,6 +9,7 @@ import com.thebluealliance.android.data.repository.MatchRepository
 import com.thebluealliance.android.data.repository.MyTBARepository
 import com.thebluealliance.android.data.repository.RegionalAdvancementRepository
 import com.thebluealliance.android.data.repository.TeamRepository
+import com.thebluealliance.android.di.DefaultDispatcher
 import com.thebluealliance.android.domain.model.CmpAdvancement
 import com.thebluealliance.android.domain.model.Favorite
 import com.thebluealliance.android.domain.model.ModelType
@@ -25,6 +26,7 @@ import dagger.assisted.AssistedFactory
 import dagger.assisted.AssistedInject
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -37,6 +39,7 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
@@ -55,6 +58,7 @@ class EventDetailViewModel
         private val authRepository: AuthRepository,
         private val shortcutManager: TBAShortcutManager,
         private val userMessages: UserMessageBus,
+        @DefaultDispatcher private val defaultDispatcher: CoroutineDispatcher,
     ) : RefreshableViewModel() {
         private val eventKey: String = navKey.eventKey
         private val eventYear: Int = eventKey.take(4).toIntOrNull() ?: 0
@@ -192,7 +196,7 @@ class EventDetailViewModel
                 .combine(eventMissing) { state, missing -> state.copy(eventMissing = missing) }
 
         val uiState: StateFlow<EventDetailUiState> =
-            state.stateIn(
+            state.flowOn(defaultDispatcher).stateIn(
                 viewModelScope,
                 SharingStarted.WhileSubscribed(5000),
                 EventDetailUiState(),

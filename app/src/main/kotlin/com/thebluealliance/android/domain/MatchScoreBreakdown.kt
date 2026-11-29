@@ -1,7 +1,6 @@
 package com.thebluealliance.android.domain
 
 import com.thebluealliance.android.domain.model.CompLevel
-import com.thebluealliance.android.domain.model.Match
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
@@ -30,8 +29,16 @@ data class AllianceRpBonuses(
 /**
  * Parses RP bonus achievements from the score breakdown for played qualification matches.
  * Returns null for non-qual matches, unplayed matches, or unsupported years.
+ *
+ * This parses the whole breakdown JSON, so it runs once per match when [Match] is built (see
+ * [Match.rpBonuses]), off the main thread, rather than while a match row composes.
  */
-fun Match.rpBonuses(): AllianceRpBonuses? {
+fun parseRpBonuses(
+    eventKey: String,
+    compLevel: CompLevel,
+    redScore: Int,
+    scoreBreakdown: String?,
+): AllianceRpBonuses? {
     if (compLevel != CompLevel.QUAL || redScore < 0) return null
     val year = eventKey.substring(0, 4).toIntOrNull() ?: return null
     val fields = rpBonusFieldsByYear[year] ?: return null

@@ -40,6 +40,7 @@ class EventDetailViewModelMessageTest {
             authRepository = auth,
             shortcutManager = mockk(relaxed = true),
             userMessages = bus,
+            defaultDispatcher = Dispatchers.Main,
         )
 
     @BeforeEach

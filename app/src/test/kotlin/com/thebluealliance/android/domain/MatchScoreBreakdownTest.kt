@@ -47,31 +47,150 @@ class MatchScoreBreakdownTest {
             }
             """.trimIndent()
 
-        val bonuses = match(scoreBreakdown = breakdown).rpBonuses()
+        val bonuses = match(scoreBreakdown = breakdown).rpBonuses
 
         assertEquals(listOf(true, false), bonuses?.red)
         assertEquals(listOf(false, false), bonuses?.blue)
+    }
+
+    private fun alliances(
+        red: String,
+        blue: String,
+    ) =
+        """{"red": {$red, "totalPoints": 100, "foulPoints": 5}, "blue": {$blue, "totalPoints": 90}}"""
+
+    @Test
+    fun `2016 to 2022 breakdowns have no rp bonus dots`() {
+        val breakdowns =
+            mapOf(
+                2016 to
+                    alliances(
+                        """"teleopDefensesBreached": true""",
+                        """"teleopTowerCaptured": true""",
+                    ),
+                2017 to
+                    alliances(
+                        """"kPaRankingPointAchieved": true""",
+                        """"rotorRankingPointAchieved": true""",
+                    ),
+                2018 to
+                    alliances(
+                        """"autoQuestRankingPoint": true""",
+                        """"faceTheBossRankingPoint": true""",
+                    ),
+                2019 to
+                    alliances(
+                        """"completeRocketRankingPoint": true""",
+                        """"habDockingRankingPoint": true""",
+                    ),
+                2020 to
+                    alliances(
+                        """"shieldEnergizedRankingPoint": true""",
+                        """"shieldOperationalRankingPoint": true""",
+                    ),
+                2022 to
+                    alliances(
+                        """"cargoBonusRankingPoint": true""",
+                        """"hangarBonusRankingPoint": true""",
+                    ),
+            )
+        breakdowns.forEach { (year, breakdown) ->
+            assertNull(
+                match(eventKey = "${year}casj", scoreBreakdown = breakdown).rpBonuses,
+                "$year",
+            )
+        }
+    }
+
+    @Test
+    fun `2023 to 2026 breakdowns give one dot per bonus field in order`() {
+        val cases =
+            listOf(
+                Triple(
+                    2023,
+                    alliances(
+                        """"activationBonusAchieved": true, "sustainabilityBonusAchieved": false""",
+                        """"sustainabilityBonusAchieved": true""",
+                    ),
+                    AllianceRpBonuses(red = listOf(true, false), blue = listOf(false, true)),
+                ),
+                Triple(
+                    2024,
+                    alliances(
+                        """"melodyBonusAchieved": false, "ensembleBonusAchieved": true""",
+                        """"melodyBonusAchieved": true""",
+                    ),
+                    AllianceRpBonuses(red = listOf(false, true), blue = listOf(true, false)),
+                ),
+                Triple(
+                    2025,
+                    alliances(
+                        """"autoBonusAchieved": true, "coralBonusAchieved": true, "bargeBonusAchieved": false""",
+                        """"autoBonusAchieved": false, "coralBonusAchieved": false, "bargeBonusAchieved": true""",
+                    ),
+                    AllianceRpBonuses(
+                        red = listOf(true, true, false),
+                        blue = listOf(false, false, true),
+                    ),
+                ),
+                Triple(
+                    2026,
+                    alliances(
+                        """"energizedAchieved": true, "superchargedAchieved": false, "traversalAchieved": true""",
+                        """"energizedAchieved": "true", "superchargedAchieved": 1, "traversalAchieved": null""",
+                    ),
+                    AllianceRpBonuses(
+                        red = listOf(true, false, true),
+                        blue = listOf(true, false, false),
+                    ),
+                ),
+            )
+        cases.forEach { (year, breakdown, expected) ->
+            val match = match(eventKey = "${year}casj", scoreBreakdown = breakdown)
+            assertEquals(expected, match.rpBonuses, "$year")
+            assertEquals(
+                parseRpBonuses(match.eventKey, match.compLevel, match.redScore, breakdown),
+                match.rpBonuses,
+            )
+        }
+    }
+
+    @Test
+    fun `missing alliance object gives all-false dots for that alliance`() {
+        val bonuses = match(scoreBreakdown = """{"red": {"melodyBonusAchieved": true}}""").rpBonuses
+
+        assertEquals(
+            AllianceRpBonuses(red = listOf(true, false), blue = listOf(false, false)),
+            bonuses,
+        )
+    }
+
+    @Test
+    fun `copy keeps parsed rp bonuses`() {
+        val match = match(scoreBreakdown = """{"red": {"melodyBonusAchieved": true}, "blue": {}}""")
+
+        assertEquals(match.rpBonuses, match.copy(redPlayoffAlliance = null).rpBonuses)
     }
 
     @Test
     fun `unplayed and non-qual matches have no rp bonuses`() {
         val breakdown = """{"red": {"melodyBonusAchieved": true}, "blue": {}}"""
 
-        assertNull(match(redScore = -1, scoreBreakdown = breakdown).rpBonuses())
-        assertNull(match(compLevel = CompLevel.SEMIFINAL, scoreBreakdown = breakdown).rpBonuses())
-        assertNull(match(scoreBreakdown = null).rpBonuses())
+        assertNull(match(redScore = -1, scoreBreakdown = breakdown).rpBonuses)
+        assertNull(match(compLevel = CompLevel.SEMIFINAL, scoreBreakdown = breakdown).rpBonuses)
+        assertNull(match(scoreBreakdown = null).rpBonuses)
     }
 
     @Test
     fun `malformed breakdown json returns null instead of throwing`() {
-        assertNull(match(scoreBreakdown = "not json {").rpBonuses())
+        assertNull(match(scoreBreakdown = "not json {").rpBonuses)
     }
 
     @Test
     fun `unsupported year returns null`() {
         val breakdown = """{"red": {}, "blue": {}}"""
 
-        assertNull(match(eventKey = "2019abc", scoreBreakdown = breakdown).rpBonuses())
+        assertNull(match(eventKey = "2019abc", scoreBreakdown = breakdown).rpBonuses)
     }
 
     @Test

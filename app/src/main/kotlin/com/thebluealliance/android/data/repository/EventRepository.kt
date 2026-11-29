@@ -62,51 +62,72 @@ class EventRepository
         private val teamEventStatusDao: TeamEventStatusDao,
     ) {
         fun searchEvents(query: String): Flow<List<Event>> =
-            eventDao.search(query).map { list -> list.map { it.toDomain() } }
+            eventDao.search(query).map { list -> list.map { it.toDomain() } }.mappedOffMain()
 
         fun observeEventsForYear(year: Int): Flow<List<Event>> =
-            eventDao.observeByYear(year).map { list -> list.map { it.toDomain() } }
+            eventDao.observeByYear(year).map { list -> list.map { it.toDomain() } }.mappedOffMain()
 
-        fun observeEvent(key: String): Flow<Event?> = eventDao.observe(key).map { it?.toDomain() }
+        fun observeEvent(key: String): Flow<Event?> =
+            eventDao
+                .observe(key)
+                .map {
+                    it?.toDomain()
+                }.mappedOffMain()
 
         fun observeEvents(keys: List<String>): Flow<List<Event>> =
-            eventDao.observeByKeys(keys).map { list -> list.map { it.toDomain() } }
+            eventDao.observeByKeys(keys).map { list -> list.map { it.toDomain() } }.mappedOffMain()
 
         fun observeEventAwards(eventKey: String): Flow<List<Award>> =
-            awardDao.observeByEvent(eventKey).map { list ->
-                list.map { it.toDomain() }.sortedForDisplay()
-            }
+            awardDao
+                .observeByEvent(eventKey)
+                .map { list ->
+                    list.map { it.toDomain() }.sortedForDisplay()
+                }.mappedOffMain()
 
         fun observeEventRankings(eventKey: String): Flow<List<Ranking>> =
-            rankingDao.observeByEvent(eventKey).map { list -> list.map { it.toDomain() } }
+            rankingDao
+                .observeByEvent(eventKey)
+                .map { list ->
+                    list.map { it.toDomain() }
+                }.mappedOffMain()
 
         fun observeEventRankingSortOrders(eventKey: String): Flow<List<RankingSortOrder>> =
-            eventRankingSortOrderDao.observe(eventKey).map { entity ->
-                entity?.getSortOrderInfo() ?: emptyList()
-            }
+            eventRankingSortOrderDao
+                .observe(eventKey)
+                .map { entity ->
+                    entity?.getSortOrderInfo() ?: emptyList()
+                }.mappedOffMain()
 
         fun observeEventRankingExtraStatsInfo(eventKey: String): Flow<List<RankingSortOrder>> =
-            eventRankingSortOrderDao.observe(eventKey).map { entity ->
-                entity?.getExtraStatsInfo() ?: emptyList()
-            }
+            eventRankingSortOrderDao
+                .observe(eventKey)
+                .map { entity ->
+                    entity?.getExtraStatsInfo() ?: emptyList()
+                }.mappedOffMain()
 
         fun observeEventRankingsWithSortOrders(eventKey: String): Flow<EventRankings?> =
-            rankingDao.observeByEvent(eventKey).flatMapLatest { rankingEntities ->
-                eventRankingSortOrderDao.observe(eventKey).map { sortOrderEntity ->
-                    if (rankingEntities.isEmpty() || sortOrderEntity == null) {
-                        null
-                    } else {
-                        EventRankings(
-                            rankings = rankingEntities.map { it.toDomain() },
-                            sortOrderInfo = sortOrderEntity.getSortOrderInfo(),
-                            extraStatsInfo = sortOrderEntity.getExtraStatsInfo(),
-                        )
+            rankingDao
+                .observeByEvent(eventKey)
+                .flatMapLatest { rankingEntities ->
+                    eventRankingSortOrderDao.observe(eventKey).map { sortOrderEntity ->
+                        if (rankingEntities.isEmpty() || sortOrderEntity == null) {
+                            null
+                        } else {
+                            EventRankings(
+                                rankings = rankingEntities.map { it.toDomain() },
+                                sortOrderInfo = sortOrderEntity.getSortOrderInfo(),
+                                extraStatsInfo = sortOrderEntity.getExtraStatsInfo(),
+                            )
+                        }
                     }
-                }
-            }
+                }.mappedOffMain()
 
         fun observeEventAlliances(eventKey: String): Flow<List<Alliance>> =
-            allianceDao.observeByEvent(eventKey).map { list -> list.map { it.toDomain() } }
+            allianceDao
+                .observeByEvent(eventKey)
+                .map { list ->
+                    list.map { it.toDomain() }
+                }.mappedOffMain()
 
         fun observeTeamEvents(
             teamKey: String,
@@ -124,7 +145,7 @@ class EventRepository
                             entities.map { it.toDomain() }
                         }
                     }
-                }
+                }.mappedOffMain()
 
         suspend fun refreshTeamEvents(
             teamKey: String,
@@ -141,7 +162,11 @@ class EventRepository
         }
 
         fun observeDistrictEvents(districtKey: String): Flow<List<Event>> =
-            eventDao.observeByDistrict(districtKey).map { list -> list.map { it.toDomain() } }
+            eventDao
+                .observeByDistrict(districtKey)
+                .map { list ->
+                    list.map { it.toDomain() }
+                }.mappedOffMain()
 
         suspend fun refreshDistrictEvents(districtKey: String) {
             val dtos = api.getDistrictEvents(districtKey)
@@ -183,9 +208,11 @@ class EventRepository
         }
 
         fun observeEventDistrictPoints(eventKey: String): Flow<List<EventAdvancementPoints>> =
-            eventAdvancementPointsDao.observeByEvent(eventKey, PointsSource.DISTRICT).map { list ->
-                list.map { it.toDomain() }
-            }
+            eventAdvancementPointsDao
+                .observeByEvent(eventKey, PointsSource.DISTRICT)
+                .map { list ->
+                    list.map { it.toDomain() }
+                }.mappedOffMain()
 
         suspend fun refreshEventDistrictPoints(eventKey: String) {
             val response = api.getEventDistrictPoints(eventKey)
@@ -200,9 +227,11 @@ class EventRepository
         }
 
         fun observeEventRegionalPoints(eventKey: String): Flow<List<EventAdvancementPoints>> =
-            eventAdvancementPointsDao.observeByEvent(eventKey, PointsSource.REGIONAL).map { list ->
-                list.map { it.toDomain() }
-            }
+            eventAdvancementPointsDao
+                .observeByEvent(eventKey, PointsSource.REGIONAL)
+                .map { list ->
+                    list.map { it.toDomain() }
+                }.mappedOffMain()
 
         suspend fun refreshEventRegionalPoints(eventKey: String) {
             val response = api.getEventRegionalPoints(eventKey)
@@ -232,7 +261,7 @@ class EventRepository
         }
 
         fun observeEventOPRs(eventKey: String): Flow<EventOPRs?> =
-            eventOPRsDao.observe(eventKey).map { it?.toDomain() }
+            eventOPRsDao.observe(eventKey).map { it?.toDomain() }.mappedOffMain()
 
         suspend fun refreshEventOPRs(eventKey: String) {
             val dto = api.getEventOPRs(eventKey)
@@ -243,7 +272,7 @@ class EventRepository
         }
 
         fun observeEventCOPRs(eventKey: String): Flow<EventCOPRs?> =
-            eventCOPRsDao.observe(eventKey).map { it?.toDomain() }
+            eventCOPRsDao.observe(eventKey).map { it?.toDomain() }.mappedOffMain()
 
         suspend fun refreshEventCOPRs(eventKey: String) {
             val dto = api.getEventCOPRs(eventKey)
@@ -254,7 +283,7 @@ class EventRepository
         }
 
         fun observeEventInsights(eventKey: String): Flow<EventInsights?> =
-            eventInsightsDao.observe(eventKey).map { it?.toDomain() }
+            eventInsightsDao.observe(eventKey).map { it?.toDomain() }.mappedOffMain()
 
         suspend fun refreshEventInsights(eventKey: String) {
             val insights = api.getEventInsights(eventKey)
@@ -270,12 +299,14 @@ class EventRepository
         }
 
         fun observeEventPitLocations(eventKey: String): Flow<Map<String, String>> =
-            teamEventStatusDao.observeByEvent(eventKey).map { list ->
-                list
-                    .mapNotNull { entity ->
-                        entity.pitLocation?.let { entity.teamKey to it }
-                    }.toMap()
-            }
+            teamEventStatusDao
+                .observeByEvent(eventKey)
+                .map { list ->
+                    list
+                        .mapNotNull { entity ->
+                            entity.pitLocation?.let { entity.teamKey to it }
+                        }.toMap()
+                }.mappedOffMain()
 
         suspend fun refreshEventPitLocations(eventKey: String) {
             val statuses = api.getEventTeamsStatuses(eventKey)

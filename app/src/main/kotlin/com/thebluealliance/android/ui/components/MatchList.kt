@@ -15,7 +15,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
@@ -55,7 +54,6 @@ import com.thebluealliance.android.domain.getShortLabel
 import com.thebluealliance.android.domain.model.Match
 import com.thebluealliance.android.domain.model.PlayoffType
 import com.thebluealliance.android.domain.model.displayTitleShort
-import com.thebluealliance.android.domain.rpBonuses
 import com.thebluealliance.android.ui.common.rememberQuantityStrings
 import com.thebluealliance.android.ui.theme.allianceColors
 import com.thebluealliance.android.util.teamNumber
@@ -128,7 +126,7 @@ fun MatchList(
     val scrollTarget =
         initialSelectedIndex?.let { (it - 2).coerceAtLeast(0) }
             ?: if (firstUnplayedIndex > 2) firstUnplayedIndex - 2 else 0
-    val listState = rememberLazyListState()
+    val listState = rememberSectionedListState()
     LaunchedEffect(scrollTarget) {
         if (scrollTarget > 0) {
             listState.scrollToItem(scrollTarget)
@@ -202,7 +200,11 @@ fun MatchList(
         }
         grouped.forEach { (group, levelMatches) ->
             val headerKey = "match_header_${group.label}"
-            tabOrderedStickyHeader(headerFocus, key = headerKey) {
+            tabOrderedStickyHeader(
+                headerFocus,
+                key = headerKey,
+                contentType = ListItemType.SectionHeader,
+            ) {
                 Box(modifier = Modifier.tableWidth()) {
                     SectionHeader(
                         label = group.label,
@@ -216,7 +218,11 @@ fun MatchList(
                     )
                 }
             }
-            items(levelMatches, key = { it.key }) { match ->
+            items(
+                levelMatches,
+                key = { it.key },
+                contentType = { ListItemType.MatchRow },
+            ) { match ->
                 Column(modifier = Modifier.tableWidth()) {
                     MatchItem(
                         match = match,
@@ -280,7 +286,7 @@ fun MatchItem(
     val isPlayed = match.redScore >= 0
 
     val strings = rememberQuantityStrings()
-    val rpBonuses = remember(match.scoreBreakdown) { match.rpBonuses() }
+    val rpBonuses = match.rpBonuses
     val displayTime = match.predictedTime ?: match.time
     val isEstimate =
         match.predictedTime != null &&
