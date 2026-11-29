@@ -15,7 +15,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
@@ -127,7 +126,7 @@ fun MatchList(
     val scrollTarget =
         initialSelectedIndex?.let { (it - 2).coerceAtLeast(0) }
             ?: if (firstUnplayedIndex > 2) firstUnplayedIndex - 2 else 0
-    val listState = rememberLazyListState()
+    val listState = rememberSectionedListState()
     LaunchedEffect(scrollTarget) {
         if (scrollTarget > 0) {
             listState.scrollToItem(scrollTarget)

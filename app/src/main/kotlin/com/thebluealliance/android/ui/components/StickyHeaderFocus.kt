@@ -1,9 +1,13 @@
 package com.thebluealliance.android.ui.components
 
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.lazy.LazyItemScope
+import androidx.compose.foundation.lazy.LazyListPrefetchStrategy
 import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.Stable
@@ -81,6 +85,20 @@ fun rememberStickyHeaderFocusOrder(): StickyHeaderFocusOrder {
         StickyHeaderFocusOrder(focusManager, layoutDirection)
     }
 }
+
+/**
+ * State for a LazyColumn whose sticky headers each pin a long section, such as a match list's 120
+ * qualification matches. It prefetches the next row in the scroll direction instead of using
+ * Compose's default cache window. That window counts the stuck header as a visible item, so it
+ * stretches from the header's index down to the rows on screen; when the next header takes over,
+ * it composes every row between the two in one frame (about 120 rows, 69–73 ms on a Pixel Tablet,
+ * on 2025hop's Matches).
+ */
+@Composable
+@OptIn(ExperimentalFoundationApi::class)
+@Suppress("DEPRECATION") // The only per-list way to opt out of the default cache window.
+fun rememberSectionedListState(): LazyListState =
+    rememberLazyListState(prefetchStrategy = remember { LazyListPrefetchStrategy() })
 
 /**
  * Whether a stuck header takes focus that arrives in [direction]. [fromRows] is true when focus
