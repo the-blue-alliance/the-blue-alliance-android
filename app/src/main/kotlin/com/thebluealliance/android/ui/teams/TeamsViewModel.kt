@@ -15,7 +15,6 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import javax.inject.Inject
@@ -84,9 +83,7 @@ class TeamsViewModel
 
         // With nothing cached, the error screen says it instead.
         private suspend fun reportFailedRefresh() {
-            val cached =
-                uiState.value is UiState.Success ||
-                    teamRepository.observeAllTeams().first().isNotEmpty()
+            val cached = uiState.value is UiState.Success || teamRepository.hasTeams()
             if (cached) {
                 userMessages.showRetry("Couldn't refresh teams", ::refreshTeams)
             }
