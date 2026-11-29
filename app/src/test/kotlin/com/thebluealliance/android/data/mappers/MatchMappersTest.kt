@@ -83,8 +83,12 @@ class MatchMappersTest {
     @Test
     fun `entity to domain parses rp bonuses from the stored breakdown`() {
         val breakdown =
-            """{"red": {"autoBonusAchieved": true, "coralBonusAchieved": false, "bargeBonusAchieved": true}, """ +
-                """"blue": {"autoBonusAchieved": false, "coralBonusAchieved": true, "bargeBonusAchieved": false}}"""
+            """
+            {
+              "red": {"autoBonusAchieved": true, "coralBonusAchieved": false, "bargeBonusAchieved": true},
+              "blue": {"autoBonusAchieved": false, "coralBonusAchieved": true, "bargeBonusAchieved": false}
+            }
+            """.trimIndent()
         val entity =
             matchDto(
                 MatchAlliancesDto(
