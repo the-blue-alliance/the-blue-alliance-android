@@ -5,11 +5,14 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Build
 import android.os.Bundle
+import android.os.SystemClock
 import android.util.Log
 import android.view.KeyEvent
 import android.view.KeyboardShortcutGroup
 import android.view.KeyboardShortcutInfo
 import android.view.Menu
+import android.view.View
+import android.view.ViewTreeObserver
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
@@ -26,6 +29,8 @@ import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.auth.GoogleAuthProvider
 import com.thebluealliance.android.config.ThemePreferences
+import com.thebluealliance.android.config.applyAppNightMode
+import com.thebluealliance.android.config.mayDrawFirstFrame
 import com.thebluealliance.android.data.sync.DataSyncManager
 import com.thebluealliance.android.messaging.DeviceRegistrationManager
 import com.thebluealliance.android.messaging.NotificationBuilder
@@ -36,10 +41,12 @@ import com.thebluealliance.android.navigation.TbaDeepLinks
 import com.thebluealliance.android.ui.TBAApp
 import com.thebluealliance.android.widget.TeamTrackingWidgetOpenAction
 import dagger.hilt.android.AndroidEntryPoint
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.channels.BufferOverflow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.asSharedFlow
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.tasks.await
 import javax.inject.Inject
@@ -55,6 +62,9 @@ class MainActivity : ComponentActivity() {
     @Inject lateinit var themePreferences: ThemePreferences
 
     private val deepLinks = TbaDeepLinks()
+
+    /** Whether the first composition has the stored theme, not the system default. */
+    private var themeResolved = false
 
     /**
      * Back stacks from intents delivered to an already-running Activity (see [onNewIntent]).
@@ -105,14 +115,48 @@ class MainActivity : ComponentActivity() {
                 launchBackStack = launchBackStack,
                 isNewTask = isNewTask,
                 themePreferences = themePreferences,
+                onThemeResolved = { themeResolved = true },
             )
         }
+        startInStoredTheme()
 
         // Register device if already signed in
         lifecycleScope.launch { deviceRegistrationManager.registerIfNeeded() }
 
         // Sync missing event years and team pages for comprehensive search
         lifecycleScope.launch { dataSyncManager.syncIfNeeded() }
+    }
+
+    /**
+     * Keeps the first frame from drawing in the system theme when the user picked Light or Dark.
+     *
+     * On API 31+ the system is told the theme whenever it changes, so later cold starts open in
+     * it with nothing to wait for. Older APIs have no per-app night mode, so the starting window
+     * stays up until the composition has the stored theme, or for at most
+     * [com.thebluealliance.android.config.FIRST_FRAME_HOLD_TIMEOUT_MS].
+     */
+    private fun startInStoredTheme() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            lifecycleScope.launch(Dispatchers.IO) {
+                themePreferences.themeModeFlow.distinctUntilChanged().collect { mode ->
+                    applicationContext.applyAppNightMode(mode)
+                }
+            }
+            return
+        }
+        val content = findViewById<View>(android.R.id.content)
+        val holdStart = SystemClock.uptimeMillis()
+        content.viewTreeObserver.addOnPreDrawListener(
+            object : ViewTreeObserver.OnPreDrawListener {
+                override fun onPreDraw(): Boolean {
+                    // A cancelled draw is retried next frame, so this is polled until it passes.
+                    val elapsed = SystemClock.uptimeMillis() - holdStart
+                    if (!mayDrawFirstFrame(themeResolved, elapsed)) return false
+                    content.viewTreeObserver.removeOnPreDrawListener(this)
+                    return true
+                }
+            },
+        )
     }
 
     /**

@@ -1,5 +1,6 @@
 package com.thebluealliance.android.ui
 
+import android.app.Activity
 import android.graphics.Color
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
@@ -8,14 +9,18 @@ import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.toArgb
+import androidx.core.graphics.drawable.toDrawable
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation3.runtime.NavKey
 import com.google.firebase.Firebase
@@ -39,6 +44,7 @@ fun TBAApp(
     launchBackStack: List<NavKey>,
     isNewTask: Boolean,
     themePreferences: ThemePreferences? = null,
+    onThemeResolved: () -> Unit = {},
 ) {
     val navState =
         rememberNavigationState(
@@ -49,12 +55,17 @@ fun TBAApp(
         )
     FirebaseAnalyticsEffect(navState)
 
-    val themeMode by (
+    // Null until the setting is read; until then the app draws in the system theme. On API 31+
+    // that is already the chosen one (see applyAppNightMode), and MainActivity holds older
+    // APIs' first frame until onThemeResolved.
+    val storedThemeMode by (
         themePreferences
             ?.themeModeFlow
-            ?.collectAsStateWithLifecycle(ThemeMode.AUTO)
-            ?: remember { mutableStateOf(ThemeMode.AUTO) }
+            ?.collectAsStateWithLifecycle<ThemeMode?>(initialValue = null)
+            ?: remember { mutableStateOf<ThemeMode?>(ThemeMode.AUTO) }
     )
+    if (storedThemeMode != null) SideEffect(onThemeResolved)
+    val themeMode = storedThemeMode ?: ThemeMode.AUTO
     val darkTheme =
         when (themeMode) {
             ThemeMode.AUTO -> isSystemInDarkTheme()
@@ -64,10 +75,11 @@ fun TBAApp(
 
     val activity = LocalActivity.current as? ComponentActivity
     LaunchedEffect(darkTheme) {
-        // Keep system bars in sync with the in-app theme override, not just the system
-        // night mode; the status bar stays dark-style because the top bar is primaryContainer, the brand
-        // blue (#3F51B5) in both light and dark, and beside a rail the status bar sits on the gray
-        // strip NavigationFrame paints.
+        // Keep system bars in sync with the in-app theme override, not just the system night
+        // mode. MainActivity handles uiMode changes without being recreated, so this is also what
+        // re-applies them when the theme changes. The status bar stays dark-style because the top
+        // bar is primaryContainer, the brand blue (#3F51B5) in both light and dark, and beside a
+        // rail the status bar sits on the gray strip NavigationFrame paints.
         // enableEdgeToEdge is a one-shot call with no teardown, so there's nothing to dispose.
         activity?.enableEdgeToEdge(
             statusBarStyle = SystemBarStyle.dark(Color.TRANSPARENT),
@@ -79,6 +91,7 @@ fun TBAApp(
     // F5 and Ctrl+R refresh whichever screen is in front (see RefreshTargets).
     val refreshTargets = remember { RefreshTargets() }
     TBATheme(darkTheme = darkTheme) {
+        WindowBackgroundEffect(activity)
         CompositionLocalProvider(LocalRefreshTargets provides refreshTargets) {
             // A right-click is for context menus: it never acts as a click anywhere in the app.
             Box(Modifier.fillMaxSize().primaryClicksOnly()) {
@@ -87,6 +100,20 @@ fun TBAApp(
                 )
             }
         }
+    }
+}
+
+/**
+ * Paints [activity]'s window in the theme's background, which shows wherever the content doesn't
+ * draw. MainActivity handles `uiMode` changes itself (`android:configChanges="uiMode"`), so the
+ * manifest theme's `windowBackground` stays in the mode the Activity was created in; and below
+ * API 31 it follows the system, not the in-app Light or Dark choice.
+ */
+@Composable
+private fun WindowBackgroundEffect(activity: Activity?) {
+    val background = MaterialTheme.colorScheme.background
+    LaunchedEffect(activity, background) {
+        activity?.window?.setBackgroundDrawable(background.toArgb().toDrawable())
     }
 }
 
