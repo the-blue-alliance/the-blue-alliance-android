@@ -42,6 +42,7 @@ import com.thebluealliance.android.ui.common.QuantityStrings
 import com.thebluealliance.android.ui.common.TouchPullToRefreshBox
 import com.thebluealliance.android.ui.common.rememberQuantityStrings
 import com.thebluealliance.android.ui.components.EventRow
+import com.thebluealliance.android.ui.components.ListItemType
 import com.thebluealliance.android.ui.components.ReadingWidthBox
 import com.thebluealliance.android.ui.components.ScreenContentWindowInsets
 import com.thebluealliance.android.ui.components.SectionHeader
@@ -284,7 +285,11 @@ private fun EventsTab(
             contentPadding = readingPadding,
         ) {
             if (thisWeekResult != null) {
-                tabOrderedStickyHeader(headerFocus, key = "this_week_header") {
+                tabOrderedStickyHeader(
+                    headerFocus,
+                    key = "this_week_header",
+                    contentType = ListItemType.SectionHeader,
+                ) {
                     SectionHeader(
                         label = thisWeekResult.label,
                         isStuck = stuckHeaderKey == "this_week_header",
@@ -296,16 +301,24 @@ private fun EventsTab(
                         },
                     )
                 }
-                items(thisWeekResult.events, key = { "thisweek_${it.key}" }) { event ->
+                items(
+                    thisWeekResult.events,
+                    key = { "thisweek_${it.key}" },
+                    contentType = { ListItemType.EventRow },
+                ) { event ->
                     EventRow(event = event, onClick = { onNavigateToEvent(event.key) })
                 }
-                item(key = "this_week_divider") {
+                item(key = "this_week_divider", contentType = ListItemType.Divider) {
                     HorizontalDivider()
                 }
             }
             sections.forEach { section ->
                 val headerKey = "header_${section.label}"
-                tabOrderedStickyHeader(headerFocus, key = headerKey) {
+                tabOrderedStickyHeader(
+                    headerFocus,
+                    key = headerKey,
+                    contentType = ListItemType.SectionHeader,
+                ) {
                     SectionHeader(
                         label = section.label,
                         isStuck = stuckHeaderKey == headerKey,
@@ -317,7 +330,11 @@ private fun EventsTab(
                         },
                     )
                 }
-                items(section.events, key = { it.key }) { event ->
+                items(
+                    section.events,
+                    key = { it.key },
+                    contentType = { ListItemType.EventRow },
+                ) { event ->
                     EventRow(event = event, onClick = { onNavigateToEvent(event.key) })
                 }
             }

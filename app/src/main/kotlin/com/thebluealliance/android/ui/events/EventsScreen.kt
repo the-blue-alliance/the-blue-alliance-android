@@ -52,6 +52,7 @@ import com.thebluealliance.android.ui.common.StateContent
 import com.thebluealliance.android.ui.common.UiState
 import com.thebluealliance.android.ui.components.EventRow
 import com.thebluealliance.android.ui.components.FastScrollbar
+import com.thebluealliance.android.ui.components.ListItemType
 import com.thebluealliance.android.ui.components.LocalNavigationRailShown
 import com.thebluealliance.android.ui.components.ReadingWidthBox
 import com.thebluealliance.android.ui.components.SectionHeader
@@ -316,39 +317,54 @@ private fun EventsList(
                 ) {
                     // Top-level Favorites section
                     if (favoriteEvents.isNotEmpty()) {
-                        item(key = "favorites_header") {
+                        item(key = "favorites_header", contentType = ListItemType.SectionHeader) {
                             SectionHeader(label = "Favorites")
                         }
-                        items(favoriteEvents, key = { "fav_top_${it.key}" }) { event ->
+                        items(
+                            favoriteEvents,
+                            key = { "fav_top_${it.key}" },
+                            contentType = { ListItemType.EventRow },
+                        ) { event ->
                             EventRow(event = event, onClick = { onNavigateToEvent(event.key) })
                         }
                     }
                     // Week sections
                     sections.forEach { section ->
                         val headerKey = "header_${section.label}"
-                        item(key = headerKey) {
+                        item(key = headerKey, contentType = ListItemType.SectionHeader) {
                             SectionHeader(label = section.label)
                         }
                         // Per-week favorites sub-section
                         val sectionFavorites = section.events.filter { it.key in favoriteEventKeys }
                         if (sectionFavorites.isNotEmpty()) {
-                            item(key = "${headerKey}_sub_Favorites") {
+                            item(
+                                key = "${headerKey}_sub_Favorites",
+                                contentType = ListItemType.SubSectionHeader,
+                            ) {
                                 SubSectionHeader(label = "Favorites")
                             }
                             items(
                                 sectionFavorites,
                                 key = { "fav_${section.label}_${it.key}" },
+                                contentType = { ListItemType.EventRow },
                             ) { event ->
                                 EventRow(event = event, onClick = { onNavigateToEvent(event.key) })
                             }
                         }
                         section.subSections.forEach { subSection ->
                             if (subSection.label.isNotEmpty()) {
-                                item(key = "${headerKey}_sub_${subSection.label}") {
+                                item(
+                                    key = "${headerKey}_sub_${subSection.label}",
+                                    contentType = ListItemType.SubSectionHeader,
+                                ) {
                                     SubSectionHeader(label = subSection.label)
                                 }
                             }
-                            items(subSection.events, key = { it.key }) { event ->
+                            items(
+                                subSection.events,
+                                key = { it.key },
+                                contentType = { ListItemType.EventRow },
+                            ) { event ->
                                 EventRow(event = event, onClick = { onNavigateToEvent(event.key) })
                             }
                         }

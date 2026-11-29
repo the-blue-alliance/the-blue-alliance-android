@@ -37,39 +37,51 @@ class MyTBARepository
             com.thebluealliance.android.messaging.DeviceRegistrationManager,
     ) {
         fun observeFavorites(): Flow<List<Favorite>> =
-            favoriteDao.observeAll().map { list ->
-                list.map { Favorite(modelKey = it.modelKey, modelType = it.modelType) }
-            }
+            favoriteDao
+                .observeAll()
+                .map { list ->
+                    list.map { Favorite(modelKey = it.modelKey, modelType = it.modelType) }
+                }.mappedOffMain()
 
         fun isFavorite(
             modelKey: String,
             modelType: Int,
-        ): Flow<Boolean> = favoriteDao.isFavorite(modelKey, modelType)
+        ): Flow<Boolean> = favoriteDao.isFavorite(modelKey, modelType).mappedOffMain()
 
         fun observeSubscriptions(): Flow<List<Subscription>> =
-            subscriptionDao.observeAll().map { list ->
-                list.map {
-                    Subscription(
-                        modelKey = it.modelKey,
-                        modelType = it.modelType,
-                        notifications = it.notifications.split(",").filter { n -> n.isNotEmpty() },
-                    )
-                }
-            }
+            subscriptionDao
+                .observeAll()
+                .map { list ->
+                    list.map {
+                        Subscription(
+                            modelKey = it.modelKey,
+                            modelType = it.modelType,
+                            notifications =
+                                it.notifications.split(",").filter { n ->
+                                    n.isNotEmpty()
+                                },
+                        )
+                    }
+                }.mappedOffMain()
 
         fun observeSubscription(
             modelKey: String,
             modelType: Int,
         ): Flow<Subscription?> =
-            subscriptionDao.observe(modelKey, modelType).map { entity ->
-                entity?.let {
-                    Subscription(
-                        modelKey = it.modelKey,
-                        modelType = it.modelType,
-                        notifications = it.notifications.split(",").filter { n -> n.isNotEmpty() },
-                    )
-                }
-            }
+            subscriptionDao
+                .observe(modelKey, modelType)
+                .map { entity ->
+                    entity?.let {
+                        Subscription(
+                            modelKey = it.modelKey,
+                            modelType = it.modelType,
+                            notifications =
+                                it.notifications.split(",").filter { n ->
+                                    n.isNotEmpty()
+                                },
+                        )
+                    }
+                }.mappedOffMain()
 
         suspend fun refreshFavorites() {
             val response = clientApi.listFavorites()

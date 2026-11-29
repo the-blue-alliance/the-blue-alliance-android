@@ -3,7 +3,9 @@ package com.thebluealliance.android.data.mappers
 import com.thebluealliance.android.data.remote.dto.MatchAllianceDto
 import com.thebluealliance.android.data.remote.dto.MatchAlliancesDto
 import com.thebluealliance.android.data.remote.dto.MatchDto
+import com.thebluealliance.android.domain.AllianceRpBonuses
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Test
 
 class MatchMappersTest {
@@ -76,5 +78,45 @@ class MatchMappersTest {
         assertEquals(emptyList<String>(), domain.redSurrogateTeamKeys)
         assertEquals(emptyList<String>(), domain.blueTeamKeys)
         assertEquals(emptyList<String>(), domain.blueSurrogateTeamKeys)
+    }
+
+    @Test
+    fun `entity to domain parses rp bonuses from the stored breakdown`() {
+        val breakdown =
+            """
+            {
+              "red": {"autoBonusAchieved": true, "coralBonusAchieved": false, "bargeBonusAchieved": true},
+              "blue": {"autoBonusAchieved": false, "coralBonusAchieved": true, "bargeBonusAchieved": false}
+            }
+            """.trimIndent()
+        val entity =
+            matchDto(
+                MatchAlliancesDto(
+                    red = MatchAllianceDto(score = 95, teamKeys = listOf("frc1", "frc2", "frc3")),
+                    blue = MatchAllianceDto(score = 80, teamKeys = listOf("frc4", "frc5", "frc6")),
+                ),
+            ).copy(key = "2025test_qm10", eventKey = "2025test")
+                .toEntity()
+                .copy(scoreBreakdown = breakdown)
+
+        val domain = entity.toDomain()
+
+        assertEquals(
+            AllianceRpBonuses(red = listOf(true, false, true), blue = listOf(false, true, false)),
+            domain.rpBonuses,
+        )
+    }
+
+    @Test
+    fun `entity without breakdown maps to no rp bonuses`() {
+        val domain =
+            matchDto(
+                MatchAlliancesDto(
+                    red = MatchAllianceDto(score = 95, teamKeys = listOf("frc1", "frc2", "frc3")),
+                    blue = MatchAllianceDto(score = 80, teamKeys = listOf("frc4", "frc5", "frc6")),
+                ),
+            ).toEntity().toDomain()
+
+        assertNull(domain.rpBonuses)
     }
 }

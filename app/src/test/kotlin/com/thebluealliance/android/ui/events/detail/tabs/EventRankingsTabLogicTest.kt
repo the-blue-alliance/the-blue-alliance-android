@@ -153,4 +153,28 @@ class EventRankingsTabLogicTest {
         assertEquals(816f, widths.sumOf { it.value.toDouble() }.toFloat(), 0.01f)
         widths.zip(minWidths).forEach { (width, min) -> assertTrue(width >= min) }
     }
+
+    @Test
+    fun `a re-sort keeps the first visible team on screen`() {
+        val old =
+            listOf(ranking("frc1", 3.0, 0.0), ranking("frc2", 2.0, 0.0), ranking("frc3", 1.0, 0.0))
+        val new = old.reversed()
+        // Item 2 is frc2 (item 0 is the header); reversed, frc2 is still item 2.
+        assertEquals(2, rankingAnchorIndex(2, old, new))
+        // Item 1 is frc1, which sorts to the end: item 3.
+        assertEquals(3, rankingAnchorIndex(1, old, new))
+    }
+
+    @Test
+    fun `a re-sort with the header first keeps the list where it is`() {
+        val old = listOf(ranking("frc1", 3.0, 0.0), ranking("frc2", 2.0, 0.0))
+        assertNull(rankingAnchorIndex(0, old, old.reversed()))
+    }
+
+    @Test
+    fun `a team missing after the re-sort keeps the list where it is`() {
+        val old = listOf(ranking("frc1", 3.0, 0.0), ranking("frc2", 2.0, 0.0))
+        assertNull(rankingAnchorIndex(1, old, listOf(ranking("frc2", 2.0, 0.0))))
+        assertNull(rankingAnchorIndex(5, old, old))
+    }
 }

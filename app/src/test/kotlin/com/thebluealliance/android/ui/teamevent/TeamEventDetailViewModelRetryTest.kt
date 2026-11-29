@@ -105,6 +105,7 @@ class TeamEventDetailViewModelRetryTest {
                 matchRepository = matches,
                 regionalAdvancementRepository = regional,
                 userMessages = bus,
+                defaultDispatcher = Dispatchers.Main,
             )
             bus.messages.test {
                 val message = awaitItem()
@@ -134,6 +135,7 @@ class TeamEventDetailViewModelRetryTest {
                     matchRepository = matches,
                     regionalAdvancementRepository = regional,
                     userMessages = bus,
+                    defaultDispatcher = Dispatchers.Main,
                 )
             bus.messages.test {
                 awaitItem()
@@ -154,6 +156,7 @@ class TeamEventDetailViewModelRetryTest {
                 matchRepository = matches,
                 regionalAdvancementRepository = regional,
                 userMessages = bus,
+                defaultDispatcher = Dispatchers.Main,
             )
         backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
             viewModel.uiState.collect {}

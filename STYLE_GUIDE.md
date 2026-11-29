@@ -84,6 +84,24 @@ Four marks, each with one job:
   built without `teamLabel()`; intentional cases go in its allowlist.
 - Server data is shown as-is, hyphens and all.
 
+## Links
+
+Links are `primary`-colored text with no underline.
+
+**Team numbers in tables and lists.** A team number is link-colored only when the number itself is
+the tap target. When the whole row opens the team, the number is plain `onSurface` text.
+
+- **Link-colored:** the number is an inset target with the rounded highlight, inside a row that
+  does something else (expands) or nothing. Examples: Event › Rankings, Insights, District points,
+  Alliances, and the team numbers in Awards.
+- **Plain:** the full-width row opens the team, with the square highlight, so the row's ripple
+  already shows it can be tapped. A colored number would look like a second target. Examples:
+  Regional advancement, District rankings, Team @ Event.
+- Match rows keep the red and blue alliance colors, and links on brand bars use white.
+
+This is the color half of the highlight-shape rule in [AGENTS.md](AGENTS.md): full width is
+square, inset is rounded.
+
 ## Terminology
 
 | Preferred (user-facing)  | Avoid (user-facing)      | Notes                                                |

@@ -1,5 +1,8 @@
 package com.thebluealliance.android.ui.components
 
+import androidx.compose.foundation.layout.calculateEndPadding
+import androidx.compose.foundation.layout.calculateStartPadding
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import com.thebluealliance.android.domain.NO_VALUE
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -87,5 +90,46 @@ class TbaTableTest {
     @Test
     fun `caret never leaves the cell`() {
         assertEquals(0, numericHeaderCaretX(labelLeft = 10, labelInkLeft = 0f, caretWidth = 24))
+    }
+
+    @Test
+    fun `expanded detail starts on the row's text margin`() {
+        val padding = tableDetailPadding(trailingIcon = true)
+        assertEquals(16.dp, padding.calculateStartPadding(LayoutDirection.Ltr))
+        assertEquals(16.dp, padding.calculateLeftPadding(LayoutDirection.Ltr))
+    }
+
+    @Test
+    fun `expanded detail beside a rank starts under the team`() {
+        // 12dp row padding, the 48dp rank cell, then the team cell's 4dp gutter.
+        assertEquals(
+            64.dp,
+            tableDetailPadding(trailingIcon = true, leadingCell = TableRankWidth)
+                .calculateStartPadding(LayoutDirection.Ltr),
+        )
+    }
+
+    @Test
+    fun `expanded detail values end on the value before the chevron`() {
+        // 12dp row padding, a 32dp chevron cell, then the value cell's 4dp gutter.
+        assertEquals(
+            48.dp,
+            tableDetailPadding(trailingIcon = true).calculateEndPadding(LayoutDirection.Ltr),
+        )
+    }
+
+    @Test
+    fun `expanded detail without a chevron ends on the text margin`() {
+        assertEquals(
+            16.dp,
+            tableDetailPadding(trailingIcon = false).calculateEndPadding(LayoutDirection.Ltr),
+        )
+    }
+
+    @Test
+    fun `expanded detail mirrors in right-to-left`() {
+        val padding = tableDetailPadding(trailingIcon = true)
+        assertEquals(48.dp, padding.calculateLeftPadding(LayoutDirection.Rtl))
+        assertEquals(16.dp, padding.calculateRightPadding(LayoutDirection.Rtl))
     }
 }

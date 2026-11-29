@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxSize
@@ -16,6 +17,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.foundation.layout.union
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.lazy.LazyColumn
@@ -66,7 +68,6 @@ import com.thebluealliance.android.domain.getFullLabel
 import com.thebluealliance.android.domain.model.Match
 import com.thebluealliance.android.domain.model.PlayoffType
 import com.thebluealliance.android.domain.model.displayTitle
-import com.thebluealliance.android.domain.rpBonuses
 import com.thebluealliance.android.ui.common.EmptyBox
 import com.thebluealliance.android.ui.common.ErrorBox
 import com.thebluealliance.android.ui.common.LoadingBox
@@ -293,13 +294,6 @@ fun MatchDetailScreen(
                             },
                         )
                     }
-                    val videoHeader: @Composable (Modifier) -> Unit = { modifier ->
-                        Text(
-                            text = "Match video",
-                            style = MaterialTheme.typography.titleMedium,
-                            modifier = modifier.padding(vertical = 8.dp),
-                        )
-                    }
                     ReadingWidthBox(innerPadding, Modifier.fillMaxSize()) { readingPadding ->
                         val scrollbarState = rememberLazyListState()
                         LazyColumn(
@@ -321,7 +315,6 @@ fun MatchDetailScreen(
                                         Column(
                                             modifier = Modifier.weight(1f).padding(end = 16.dp),
                                         ) {
-                                            videoHeader(Modifier)
                                             MediaGridRow(
                                                 items = mediaItems,
                                                 modifier = Modifier.padding(vertical = 4.dp),
@@ -340,9 +333,9 @@ fun MatchDetailScreen(
                                     Column { summary() }
                                 }
                                 if (mediaItems.isNotEmpty()) {
-                                    item(key = "media_header") {
+                                    // The video needs no header; its divider sets it apart.
+                                    item(key = "media_divider") {
                                         HorizontalDivider(modifier = dividerModifier)
-                                        videoHeader(Modifier.padding(horizontal = 16.dp))
                                     }
                                     item(key = "media_grid") {
                                         val columns =
@@ -608,7 +601,7 @@ private fun ScoreSummary(
     match: Match,
     playoffType: PlayoffType,
 ) {
-    val rpBonuses = remember(match.scoreBreakdown) { match.rpBonuses() }
+    val rpBonuses = match.rpBonuses
     val advancementMsgs =
         remember(
             match.winningAlliance,
@@ -659,16 +652,9 @@ private fun AllianceTeams(
             onTeamClick = onTeamClick,
         )
 
-        // Invisible separator to match ScoreSummary alignment
-        Text(
-            text = SCORE_SEPARATOR,
-            style = MaterialTheme.typography.displaySmall,
-            color = Color.Transparent,
-            modifier =
-                Modifier
-                    .padding(horizontal = 16.dp)
-                    .clearAndSetSemantics {},
-        )
+        // Keeps the columns under their scores. A spacer, not the separator text, so the
+        // score's tall line height doesn't add space below a row of teams.
+        Spacer(Modifier.width(scoreSeparatorWidth()))
 
         AllianceTeamColumn(
             teamKeys = blueTeamKeys,

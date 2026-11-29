@@ -10,7 +10,6 @@ import com.thebluealliance.android.data.remote.TbaApi
 import com.thebluealliance.android.data.remote.dto.SponsorsResponseDto
 import com.thebluealliance.android.domain.model.PlatinumSponsor
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.sync.Mutex
@@ -45,7 +44,7 @@ class SponsorRepository internal constructor(
     val sponsors: Flow<List<PlatinumSponsor>> =
         dataStore.data
             .map { prefs -> decode(prefs[SPONSORS_JSON_KEY]) }
-            .distinctUntilChanged()
+            .mappedOffMain()
 
     /** Refetch if the cache is over a day old. A failed fetch (e.g. a 404) keeps the cached sponsors. */
     suspend fun refreshIfStale() {
