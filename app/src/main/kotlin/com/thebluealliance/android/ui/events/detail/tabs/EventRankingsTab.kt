@@ -283,7 +283,11 @@ private class RankingRowMotion(
     ) {
         if (team != this.team) {
             this.team = team
-            if (details.targetState != expanded) {
+            // A slot handed a new team snaps, even mid-animation; only a tap animates.
+            if (details.currentState != expanded ||
+                details.targetState != expanded ||
+                chevron.value != chevronAngle(expanded)
+            ) {
                 details = MutableTransitionState(expanded)
                 chevron = Animatable(chevronAngle(expanded))
             }
