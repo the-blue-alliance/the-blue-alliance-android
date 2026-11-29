@@ -5,6 +5,7 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Build
 import android.os.Bundle
+import android.os.SystemClock
 import android.util.Log
 import android.view.KeyEvent
 import android.view.KeyboardShortcutGroup
@@ -29,6 +30,7 @@ import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.auth.GoogleAuthProvider
 import com.thebluealliance.android.config.ThemePreferences
 import com.thebluealliance.android.config.applyAppNightMode
+import com.thebluealliance.android.config.mayDrawFirstFrame
 import com.thebluealliance.android.data.sync.DataSyncManager
 import com.thebluealliance.android.messaging.DeviceRegistrationManager
 import com.thebluealliance.android.messaging.NotificationBuilder
@@ -130,7 +132,8 @@ class MainActivity : ComponentActivity() {
      *
      * On API 31+ the system is told the theme whenever it changes, so later cold starts open in
      * it with nothing to wait for. Older APIs have no per-app night mode, so the starting window
-     * stays up until the composition has the stored theme.
+     * stays up until the composition has the stored theme, or for at most
+     * [com.thebluealliance.android.config.FIRST_FRAME_HOLD_TIMEOUT_MS].
      */
     private fun startInStoredTheme() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
@@ -142,10 +145,13 @@ class MainActivity : ComponentActivity() {
             return
         }
         val content = findViewById<View>(android.R.id.content)
+        val holdStart = SystemClock.uptimeMillis()
         content.viewTreeObserver.addOnPreDrawListener(
             object : ViewTreeObserver.OnPreDrawListener {
                 override fun onPreDraw(): Boolean {
-                    if (!themeResolved) return false
+                    // A cancelled draw is retried next frame, so this is polled until it passes.
+                    val elapsed = SystemClock.uptimeMillis() - holdStart
+                    if (!mayDrawFirstFrame(themeResolved, elapsed)) return false
                     content.viewTreeObserver.removeOnPreDrawListener(this)
                     return true
                 }

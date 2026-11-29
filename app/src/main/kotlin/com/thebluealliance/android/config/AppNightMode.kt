@@ -22,3 +22,19 @@ internal fun ThemeMode.toAppNightMode(): Int =
 internal fun Context.applyAppNightMode(mode: ThemeMode) {
     getSystemService(UiModeManager::class.java)?.setApplicationNightMode(mode.toAppNightMode())
 }
+
+/**
+ * How long, at most, API 26–30 hold the first frame for the stored theme. After this the app draws
+ * in the system theme, so a DataStore read that never finishes can't leave the splash up.
+ */
+internal const val FIRST_FRAME_HOLD_TIMEOUT_MS = 1_000L
+
+/**
+ * Whether the held first frame may draw: once the composition has the stored theme, or once
+ * [elapsedMs] since the hold began reaches [timeoutMs].
+ */
+internal fun mayDrawFirstFrame(
+    themeResolved: Boolean,
+    elapsedMs: Long,
+    timeoutMs: Long = FIRST_FRAME_HOLD_TIMEOUT_MS,
+): Boolean = themeResolved || elapsedMs >= timeoutMs
