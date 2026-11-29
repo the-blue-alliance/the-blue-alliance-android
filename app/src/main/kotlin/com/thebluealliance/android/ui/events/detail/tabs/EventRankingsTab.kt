@@ -247,48 +247,50 @@ private fun rankingColumnMinWidths(
     val rankStyle = MaterialTheme.typography.labelLarge
     val recordStyle = MaterialTheme.typography.bodyMedium
     val valueStyle = rankStyle.copy(fontFeatureSettings = TABULAR_FIGURES)
+    // Row values don't depend on the sort, so a sort tap only re-measures the header carets.
+    val valueWidths =
+        remember(rankings, sortOrders, rankStyle, recordStyle, widths) {
+            fun sortValues(index: Int) =
+                rankings.map {
+                    sortOrderValue(it, index, sortOrders)
+                        ?: NO_VALUE
+                }
+            listOf(
+                widths.widestValue(rankings.map { tableRankLabel(it.rank) }, rankStyle),
+                widths.widestValue(rankings.map { recordLabel(it) }, recordStyle),
+                widths.widestValue(sortValues(0), valueStyle),
+                widths.widestValue(sortValues(1), valueStyle),
+            )
+        }
     return remember(
         primaryLabel,
         secondaryLabel,
         sortColumn,
-        rankings,
-        sortOrders,
+        valueWidths,
         headerStyle,
         teamStyle,
-        rankStyle,
-        recordStyle,
         widths,
     ) {
         val gutters = TableColumnGutter * 2
+        val (rankValues, recordValues, primaryValues, secondaryValues) = valueWidths
 
         fun caret(column: RankingSortColumn) = if (sortColumn == column) TableIconWidth else 0.dp
 
-        fun sortValues(index: Int) =
-            rankings.map {
-                sortOrderValue(it, index, sortOrders)
-                    ?: NO_VALUE
-            }
         listOf(
-            maxOf(
-                widths.widestWord("Rank", headerStyle),
-                widths.widestValue(rankings.map { tableRankLabel(it.rank) }, rankStyle),
-            ) + gutters,
+            maxOf(widths.widestWord("Rank", headerStyle), rankValues) + gutters,
             maxOf(
                 widths.widestWord("Team", headerStyle) + caret(RankingSortColumn.TEAM),
                 widths.widestWord(WIDEST_TEAM_NUMBER, teamStyle),
             ) + gutters,
-            maxOf(
-                widths.widestWord("Record", headerStyle),
-                widths.widestValue(rankings.map { recordLabel(it) }, recordStyle),
-            ) + gutters,
+            maxOf(widths.widestWord("Record", headerStyle), recordValues) + gutters,
             maxOf(
                 widths.widestWord(primaryLabel, headerStyle) + caret(RankingSortColumn.PRIMARY),
-                widths.widestValue(sortValues(0), valueStyle),
+                primaryValues,
             ) + gutters,
             maxOf(
                 widths.widestWord(secondaryLabel, headerStyle) +
                     caret(RankingSortColumn.SECONDARY),
-                widths.widestValue(sortValues(1), valueStyle),
+                secondaryValues,
             ) + gutters,
             TableIconWidth + gutters,
         )
