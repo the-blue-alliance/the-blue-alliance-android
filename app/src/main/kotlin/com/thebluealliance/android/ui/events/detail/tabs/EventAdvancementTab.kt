@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
@@ -44,9 +45,14 @@ import com.thebluealliance.android.domain.model.EventAdvancementPoints
 import com.thebluealliance.android.domain.model.Team
 import com.thebluealliance.android.ui.common.EmptyBox
 import com.thebluealliance.android.ui.common.LoadingBox
+import com.thebluealliance.android.ui.components.TableColumnGutter
+import com.thebluealliance.android.ui.components.TableIconWidth
+import com.thebluealliance.android.ui.components.TableRankWidth
 import com.thebluealliance.android.ui.components.TableRowDivider
+import com.thebluealliance.android.ui.components.TableRowPadding
 import com.thebluealliance.android.ui.components.expandableRow
 import com.thebluealliance.android.ui.components.paddedClickable
+import com.thebluealliance.android.ui.components.tableDetailPadding
 import com.thebluealliance.android.ui.components.tableRankLabel
 import com.thebluealliance.android.ui.components.tableWidth
 import com.thebluealliance.android.ui.components.verticalScrollbar
@@ -144,16 +150,17 @@ private fun AdvancementPointsItem(
                     .fillMaxWidth()
                     .expandableRow(expanded) { expanded = !expanded }
                     // 8.dp here + 2.dp inside the team-number tap target below keeps the
-                    // row's overall height unchanged while the nested target grows.
-                    .padding(horizontal = 16.dp, vertical = 8.dp),
+                    // row's overall height unchanged while the nested target grows. Each cell
+                    // adds TableColumnGutter, so the text lands on the 16.dp margin.
+                    .padding(horizontal = TableRowPadding, vertical = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Text(
                 text = tableRankLabel(rank),
                 style = MaterialTheme.typography.labelLarge,
-                modifier = Modifier.width(48.dp),
+                modifier = Modifier.width(TableRankWidth).padding(horizontal = TableColumnGutter),
             )
-            Column(modifier = Modifier.weight(1f)) {
+            Column(modifier = Modifier.weight(1f).padding(horizontal = TableColumnGutter)) {
                 Text(
                     text = points.teamKey.teamNumber,
                     style = MaterialTheme.typography.titleMedium,
@@ -178,18 +185,22 @@ private fun AdvancementPointsItem(
             // Badge to the LEFT of the points total
             if (cmpAdvancement != null) {
                 CmpAdvancementBadge(cmpAdvancement)
-                Spacer(modifier = Modifier.width(8.dp))
+                Spacer(modifier = Modifier.width(TableColumnGutter))
             }
             Text(
                 text = pluralStringResource(R.plurals.points_short, points.total, points.total),
                 style = MaterialTheme.typography.labelLarge,
+                modifier = Modifier.padding(horizontal = TableColumnGutter),
             )
-            Spacer(modifier = Modifier.width(4.dp))
             Icon(
                 imageVector = TbaIcons.KeyboardArrowDown,
                 // The row's stateDescription and click label already say this.
                 contentDescription = null,
-                modifier = Modifier.rotate(rotationAngle),
+                modifier =
+                    Modifier
+                        .rotate(rotationAngle)
+                        .padding(horizontal = TableColumnGutter)
+                        .size(TableIconWidth),
                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
@@ -205,12 +216,14 @@ private fun AdvancementPointsItem(
                     animationSpec = TBAMotionTokens.defaultSpatialSpec(),
                 ) + fadeOut(TBAMotionTokens.fastEffectsSpec()),
         ) {
+            // Labels start on the rank's edge and values end on the total's, inside the table.
             Column(
                 modifier =
                     Modifier
                         .fillMaxWidth()
-                        .padding(horizontal = 16.dp)
-                        .padding(start = 56.dp, bottom = 8.dp),
+                        .padding(
+                            tableDetailPadding(trailingIcon = true, leadingCell = TableRankWidth),
+                        ).padding(bottom = 8.dp),
             ) {
                 advancementBreakdownRows(points, isDistrictEvent).forEach { (label, value) ->
                     AdvancementBreakdownRow(label, value)
