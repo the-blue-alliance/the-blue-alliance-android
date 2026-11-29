@@ -4,6 +4,7 @@ import android.content.Context
 import android.content.Intent
 import android.graphics.BitmapFactory
 import android.net.Uri
+import android.os.Handler
 import android.os.Looper
 import android.util.Base64
 import android.util.Log
@@ -56,11 +57,15 @@ class TBAShortcutManager
         /**
          * Start watching the favorites repository for changes, syncing favorites to Android's shortcuts
          * system. Waits for the main thread's first idle so it does not compete with startup.
+         * Callable from any thread: the idle handler is added from a post, which also wakes an
+         * already idle main thread so the handler runs.
          */
         fun beginSyncingShortcuts() {
-            Looper.getMainLooper().queue.addIdleHandler {
-                startSyncing()
-                false
+            Handler(Looper.getMainLooper()).post {
+                Looper.myQueue().addIdleHandler {
+                    startSyncing()
+                    false
+                }
             }
         }
 

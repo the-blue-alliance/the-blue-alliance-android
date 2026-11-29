@@ -17,6 +17,7 @@ import com.thebluealliance.android.messaging.NotificationChannelManager
 import com.thebluealliance.android.shortcuts.TBAShortcutManager
 import com.thebluealliance.android.widget.TeamTrackingWidget
 import com.thebluealliance.android.widget.TeamTrackingWidgetReceiver
+import dagger.Lazy
 import dagger.hilt.android.HiltAndroidApp
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.MainScope
@@ -34,7 +35,9 @@ class TBAApplication :
 
     @Inject lateinit var workerFactory: HiltWorkerFactory
 
-    @Inject lateinit var shortcutManager: TBAShortcutManager
+    // Lazy: it reaches most of the graph (repositories, Retrofit, Room, Firebase Auth), which is
+    // built below on a background thread instead of in onCreate on main.
+    @Inject lateinit var shortcutManager: Lazy<TBAShortcutManager>
 
     override val workManagerConfiguration: Configuration
         get() =
@@ -52,7 +55,10 @@ class TBAApplication :
         super.onCreate()
         apiKeyProvider.init()
         notificationChannelManager.createChannels()
-        shortcutManager.beginSyncingShortcuts()
+
+        // Builds the shared singletons while main creates the first Activity, which then finds
+        // them ready; its sync still waits for main's first idle.
+        MainScope().launch(Dispatchers.Default) { shortcutManager.get().beginSyncingShortcuts() }
 
         MainScope().launch(Dispatchers.Default) {
             val widgetManager = GlanceAppWidgetManager(this@TBAApplication)
