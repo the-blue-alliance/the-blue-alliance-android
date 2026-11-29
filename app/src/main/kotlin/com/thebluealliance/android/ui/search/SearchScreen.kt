@@ -50,6 +50,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.thebluealliance.android.ui.common.EmptyBox
 import com.thebluealliance.android.ui.components.EscapeHandler
 import com.thebluealliance.android.ui.components.EventRow
+import com.thebluealliance.android.ui.components.ListItemType
 import com.thebluealliance.android.ui.components.ReadingMaxWidth
 import com.thebluealliance.android.ui.components.ReadingWidthBox
 import com.thebluealliance.android.ui.components.ScreenContentWindowInsets
@@ -258,7 +259,11 @@ fun SearchScreen(
                     contentPadding = readingPadding,
                 ) {
                     if (uiState.teams.isNotEmpty()) {
-                        tabOrderedStickyHeader(headerFocus, key = "teams_header") {
+                        tabOrderedStickyHeader(
+                            headerFocus,
+                            key = "teams_header",
+                            contentType = ListItemType.SectionHeader,
+                        ) {
                             SectionHeader(
                                 label = "Teams",
                                 isStuck = stuckHeaderKey == "teams_header",
@@ -270,12 +275,20 @@ fun SearchScreen(
                                 },
                             )
                         }
-                        items(uiState.teams, key = { "team_${it.key}" }) { team ->
+                        items(
+                            uiState.teams,
+                            key = { "team_${it.key}" },
+                            contentType = { ListItemType.TeamRow },
+                        ) { team ->
                             TeamRow(team = team, onClick = { onNavigateToTeam(team.key) })
                         }
                     }
                     if (uiState.events.isNotEmpty()) {
-                        tabOrderedStickyHeader(headerFocus, key = "events_header") {
+                        tabOrderedStickyHeader(
+                            headerFocus,
+                            key = "events_header",
+                            contentType = ListItemType.SectionHeader,
+                        ) {
                             SectionHeader(
                                 label = "Events",
                                 isStuck = stuckHeaderKey == "events_header",
@@ -287,7 +300,11 @@ fun SearchScreen(
                                 },
                             )
                         }
-                        items(uiState.events, key = { "event_${it.key}" }) { event ->
+                        items(
+                            uiState.events,
+                            key = { "event_${it.key}" },
+                            contentType = { ListItemType.EventRow },
+                        ) { event ->
                             EventRow(
                                 event = event,
                                 onClick = { onNavigateToEvent(event.key) },

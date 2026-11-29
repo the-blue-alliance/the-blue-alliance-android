@@ -58,6 +58,7 @@ import com.thebluealliance.android.ui.common.TouchPullToRefreshBox
 import com.thebluealliance.android.ui.common.rememberQuantityStrings
 import com.thebluealliance.android.ui.components.EventRow
 import com.thebluealliance.android.ui.components.LinkRowInset
+import com.thebluealliance.android.ui.components.ListItemType
 import com.thebluealliance.android.ui.components.LocalTopBarRefresh
 import com.thebluealliance.android.ui.components.MatchItem
 import com.thebluealliance.android.ui.components.MatchList
@@ -288,7 +289,10 @@ fun TeamEventDetailScreen(
                             headerItemCount = headerCount,
                             headerContent = {
                                 if (evt != null) {
-                                    item(key = "header_event") {
+                                    item(
+                                        key = "header_event",
+                                        contentType = ListItemType.EventRow,
+                                    ) {
                                         Box(Modifier.tableWidth()) {
                                             EventRow(
                                                 event = evt,
@@ -305,12 +309,15 @@ fun TeamEventDetailScreen(
                                     }
                                 }
                                 if (evt != null && tm != null) {
-                                    item(key = "header_divider") {
+                                    item(
+                                        key = "header_divider",
+                                        contentType = ListItemType.Divider,
+                                    ) {
                                         Box(Modifier.tableWidth()) { HorizontalDivider() }
                                     }
                                 }
                                 if (tm != null) {
-                                    item(key = "header_team") {
+                                    item(key = "header_team", contentType = ListItemType.TeamRow) {
                                         Box(Modifier.tableWidth()) {
                                             TeamRow(
                                                 team = tm,
@@ -381,7 +388,7 @@ private fun SummaryTab(
         ) {
             // Event header
             if (event != null) {
-                item(key = "header_event") {
+                item(key = "header_event", contentType = ListItemType.EventRow) {
                     EventRow(
                         event = event,
                         onClick = { onNavigateToEvent(event.key, EventDetailTab.INFO) },
@@ -391,10 +398,13 @@ private fun SummaryTab(
                 }
             }
             if (event != null && team != null) {
-                item(key = "header_divider") { HorizontalDivider() }
+                item(
+                    key = "header_divider",
+                    contentType = ListItemType.Divider,
+                ) { HorizontalDivider() }
             }
             if (team != null) {
-                item(key = "header_team") {
+                item(key = "header_team", contentType = ListItemType.TeamRow) {
                     TeamRow(
                         team = team,
                         onClick = { onNavigateToTeam(team.key) },
@@ -409,7 +419,7 @@ private fun SummaryTab(
                     teamKey in alliance.picks || teamKey == alliance.backupIn
                 }
             if (ranking != null || teamAlliance != null || pitLocation != null) {
-                item(key = "summary_info_header") {
+                item(key = "summary_info_header", contentType = ListItemType.SectionHeader) {
                     SectionHeader(label = "Info")
                 }
             }
@@ -417,7 +427,7 @@ private fun SummaryTab(
             // Ranking
             var infoItemCount = 0
             if (ranking != null) {
-                item(key = "summary_ranking") {
+                item(key = "summary_ranking", contentType = ListItemType.InfoRow) {
                     val strings = rememberQuantityStrings()
                     InfoRow(
                         label = "Rank ${ranking.rank}",
@@ -441,9 +451,12 @@ private fun SummaryTab(
             // Alliance
             if (teamAlliance != null) {
                 if (infoItemCount > 0) {
-                    item(key = "summary_alliance_divider") { HorizontalDivider() }
+                    item(
+                        key = "summary_alliance_divider",
+                        contentType = ListItemType.Divider,
+                    ) { HorizontalDivider() }
                 }
-                item(key = "summary_alliance") {
+                item(key = "summary_alliance", contentType = ListItemType.InfoRow) {
                     val role =
                         when {
                             teamKey == teamAlliance.backupIn -> "Backup"
@@ -470,9 +483,11 @@ private fun SummaryTab(
             // Pit Location
             if (pitLocation != null) {
                 if (infoItemCount > 0) {
-                    item(key = "summary_pit_location_divider") { HorizontalDivider() }
+                    item(key = "summary_pit_location_divider", contentType = ListItemType.Divider) {
+                        HorizontalDivider()
+                    }
                 }
-                item(key = "summary_pit_location") {
+                item(key = "summary_pit_location", contentType = ListItemType.InfoRow) {
                     InfoRow(
                         label = "Pit location",
                         labelLeadingIcon = {
@@ -495,7 +510,7 @@ private fun SummaryTab(
             // Awards
             val teamAwards = awards
             if (teamAwards != null && teamAwards.isNotEmpty()) {
-                item(key = "summary_awards") {
+                item(key = "summary_awards", contentType = ListItemType.SummarySection) {
                     SummarySection(label = "Awards", mergeContent = true) {
                         teamAwards.forEach { award ->
                             Text(
@@ -508,10 +523,10 @@ private fun SummaryTab(
             }
 
             if (cmpAdvancement != null) {
-                item(key = "summary_cmp_header") {
+                item(key = "summary_cmp_header", contentType = ListItemType.SectionHeader) {
                     SectionHeader(label = "Championship qualification")
                 }
-                item(key = "summary_cmp_detail") {
+                item(key = "summary_cmp_detail", contentType = ListItemType.SummarySection) {
                     SummarySection(label = "Status") {
                         val detail = cmpAdvancementSummary(cmpAdvancement)
                         if (detail != null) {
@@ -532,13 +547,13 @@ private fun SummaryTab(
                 val playoffType = event?.playoffType ?: PlayoffType.OTHER
 
                 if (lastPlayed != null || nextUnplayed != null) {
-                    item(key = "summary_match_header") {
+                    item(key = "summary_match_header", contentType = ListItemType.SectionHeader) {
                         SectionHeader(label = "Recent matches")
                     }
                 }
 
                 if (lastPlayed != null) {
-                    item(key = "summary_last_match") {
+                    item(key = "summary_last_match", contentType = ListItemType.SummarySection) {
                         SummarySection(label = "Last match") {
                             MatchItem(
                                 match = lastPlayed,
@@ -551,7 +566,7 @@ private fun SummaryTab(
                 }
 
                 if (nextUnplayed != null) {
-                    item(key = "summary_next_match") {
+                    item(key = "summary_next_match", contentType = ListItemType.SummarySection) {
                         SummarySection(label = "Next match") {
                             MatchItem(
                                 match = nextUnplayed,
@@ -797,7 +812,7 @@ private fun AwardsTab(
             contentPadding = readingPadding,
         ) {
             if (event != null) {
-                item(key = "header_event") {
+                item(key = "header_event", contentType = ListItemType.EventRow) {
                     EventRow(
                         event = event,
                         onClick = { onNavigateToEvent(event.key, EventDetailTab.INFO) },
@@ -807,10 +822,13 @@ private fun AwardsTab(
                 }
             }
             if (event != null && team != null) {
-                item(key = "header_divider") { HorizontalDivider() }
+                item(
+                    key = "header_divider",
+                    contentType = ListItemType.Divider,
+                ) { HorizontalDivider() }
             }
             if (team != null) {
-                item(key = "header_team") {
+                item(key = "header_team", contentType = ListItemType.TeamRow) {
                     TeamRow(
                         team = team,
                         onClick = { onNavigateToTeam(team.key) },
