@@ -202,7 +202,11 @@ fun MatchList(
         }
         grouped.forEach { (group, levelMatches) ->
             val headerKey = "match_header_${group.label}"
-            tabOrderedStickyHeader(headerFocus, key = headerKey) {
+            tabOrderedStickyHeader(
+                headerFocus,
+                key = headerKey,
+                contentType = ListItemType.SectionHeader,
+            ) {
                 Box(modifier = Modifier.tableWidth()) {
                     SectionHeader(
                         label = group.label,
@@ -216,7 +220,11 @@ fun MatchList(
                     )
                 }
             }
-            items(levelMatches, key = { it.key }) { match ->
+            items(
+                levelMatches,
+                key = { it.key },
+                contentType = { ListItemType.MatchRow },
+            ) { match ->
                 Column(modifier = Modifier.tableWidth()) {
                     MatchItem(
                         match = match,

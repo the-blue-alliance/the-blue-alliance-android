@@ -20,6 +20,7 @@ import com.thebluealliance.android.ui.common.EmptyBox
 import com.thebluealliance.android.ui.common.StateContent
 import com.thebluealliance.android.ui.common.UiState
 import com.thebluealliance.android.ui.components.FastScrollbar
+import com.thebluealliance.android.ui.components.ListItemType
 import com.thebluealliance.android.ui.components.ReadingWidthBox
 import com.thebluealliance.android.ui.components.SectionHeader
 import com.thebluealliance.android.ui.components.SectionHeaderInfo
@@ -150,7 +151,11 @@ fun TeamsScreen(
                         contentPadding = readingPadding,
                     ) {
                         if (hasFavorites) {
-                            tabOrderedStickyHeader(headerFocus, key = "favorites_header") {
+                            tabOrderedStickyHeader(
+                                headerFocus,
+                                key = "favorites_header",
+                                contentType = ListItemType.SectionHeader,
+                            ) {
                                 SectionHeader(
                                     label = "Favorites",
                                     isStuck = stuckHeaderKey == "favorites_header",
@@ -162,13 +167,21 @@ fun TeamsScreen(
                                     },
                                 )
                             }
-                            items(favoriteTeams, key = { "fav_${it.key}" }) { team ->
+                            items(
+                                favoriteTeams,
+                                key = { "fav_${it.key}" },
+                                contentType = { ListItemType.TeamRow },
+                            ) { team ->
                                 TeamRow(
                                     team = team,
                                     onClick = { onNavigateToTeam(team.key) },
                                 )
                             }
-                            tabOrderedStickyHeader(headerFocus, key = "all_teams_header") {
+                            tabOrderedStickyHeader(
+                                headerFocus,
+                                key = "all_teams_header",
+                                contentType = ListItemType.SectionHeader,
+                            ) {
                                 SectionHeader(
                                     label = "All teams",
                                     isStuck = stuckHeaderKey == "all_teams_header",
@@ -181,7 +194,11 @@ fun TeamsScreen(
                                 )
                             }
                         }
-                        items(data.teams, key = { it.key }) { team ->
+                        items(
+                            data.teams,
+                            key = { it.key },
+                            contentType = { ListItemType.TeamRow },
+                        ) { team ->
                             TeamRow(team = team, onClick = { onNavigateToTeam(team.key) })
                         }
                     }
