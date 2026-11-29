@@ -68,7 +68,6 @@ import com.thebluealliance.android.domain.getFullLabel
 import com.thebluealliance.android.domain.model.Match
 import com.thebluealliance.android.domain.model.PlayoffType
 import com.thebluealliance.android.domain.model.displayTitle
-import com.thebluealliance.android.domain.rpBonuses
 import com.thebluealliance.android.ui.common.EmptyBox
 import com.thebluealliance.android.ui.common.ErrorBox
 import com.thebluealliance.android.ui.common.LoadingBox
@@ -602,7 +601,7 @@ private fun ScoreSummary(
     match: Match,
     playoffType: PlayoffType,
 ) {
-    val rpBonuses = remember(match.scoreBreakdown) { match.rpBonuses() }
+    val rpBonuses = match.rpBonuses
     val advancementMsgs =
         remember(
             match.winningAlliance,

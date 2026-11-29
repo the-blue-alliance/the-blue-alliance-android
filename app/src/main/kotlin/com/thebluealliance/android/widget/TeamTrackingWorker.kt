@@ -27,7 +27,6 @@ import com.thebluealliance.android.domain.model.Match
 import com.thebluealliance.android.domain.model.Media
 import com.thebluealliance.android.domain.model.PlayoffType
 import com.thebluealliance.android.domain.model.isSurrogateFor
-import com.thebluealliance.android.domain.rpBonuses
 import com.thebluealliance.android.util.teamNumber
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedInject
@@ -333,7 +332,7 @@ class TeamTrackingWorker
                         lastMatch.blueScore.toString()
                     prefs[TeamTrackingWidgetKeys.LAST_MATCH_WINNING_ALLIANCE] =
                         lastMatch.winningAlliance ?: ""
-                    val rp = lastMatch.rpBonuses()
+                    val rp = lastMatch.rpBonuses
                     if (rp != null) {
                         prefs[TeamTrackingWidgetKeys.LAST_MATCH_RED_RP] = rp.red.joinToString(",")
                         prefs[TeamTrackingWidgetKeys.LAST_MATCH_BLUE_RP] = rp.blue.joinToString(",")
