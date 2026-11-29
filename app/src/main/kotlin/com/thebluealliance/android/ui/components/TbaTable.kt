@@ -79,6 +79,17 @@ val TableCellPadding: Dp = 8.dp
 /** Width of a sort caret or a row chevron. */
 val TableIconWidth: Dp = 24.dp
 
+/**
+ * Insets for a row's expanded detail: its labels start where the row's first cell's text does
+ * ([TableRowPadding] plus that cell's [TableColumnGutter]), and its values end where the row's
+ * last value does, before a [trailingIcon] cell ([TableIconWidth] plus a gutter each side).
+ */
+fun tableDetailPadding(trailingIcon: Boolean): PaddingValues {
+    val textInset = TableRowPadding + TableColumnGutter
+    val iconCell = if (trailingIcon) TableIconWidth + TableColumnGutter * 2 else 0.dp
+    return PaddingValues(start = textInset, end = textInset + iconCell)
+}
+
 /** Thickness of the divider under each row: Material's default, across the table's width. */
 val TableDividerThickness: Dp = DividerDefaults.Thickness
 
