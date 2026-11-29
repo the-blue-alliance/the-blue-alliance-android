@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -39,6 +40,7 @@ fun TBAApp(
     launchBackStack: List<NavKey>,
     isNewTask: Boolean,
     themePreferences: ThemePreferences? = null,
+    onThemeResolved: () -> Unit = {},
 ) {
     val navState =
         rememberNavigationState(
@@ -49,12 +51,17 @@ fun TBAApp(
         )
     FirebaseAnalyticsEffect(navState)
 
-    val themeMode by (
+    // Null until the setting is read; until then the app draws in the system theme. On API 31+
+    // that is already the chosen one (see applyAppNightMode), and MainActivity holds older
+    // APIs' first frame until onThemeResolved.
+    val storedThemeMode by (
         themePreferences
             ?.themeModeFlow
-            ?.collectAsStateWithLifecycle(ThemeMode.AUTO)
-            ?: remember { mutableStateOf(ThemeMode.AUTO) }
+            ?.collectAsStateWithLifecycle<ThemeMode?>(initialValue = null)
+            ?: remember { mutableStateOf<ThemeMode?>(ThemeMode.AUTO) }
     )
+    if (storedThemeMode != null) SideEffect(onThemeResolved)
+    val themeMode = storedThemeMode ?: ThemeMode.AUTO
     val darkTheme =
         when (themeMode) {
             ThemeMode.AUTO -> isSystemInDarkTheme()
