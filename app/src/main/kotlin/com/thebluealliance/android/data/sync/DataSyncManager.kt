@@ -3,9 +3,10 @@ package com.thebluealliance.android.data.sync
 import android.util.Log
 import com.thebluealliance.android.data.local.dao.EventDao
 import com.thebluealliance.android.data.local.dao.TeamDao
-import com.thebluealliance.android.data.remote.TbaApi
 import com.thebluealliance.android.data.repository.EventRepository
+import com.thebluealliance.android.data.repository.SeasonRepository
 import com.thebluealliance.android.data.repository.TeamRepository
+import java.util.concurrent.atomic.AtomicBoolean
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -13,7 +14,7 @@ import javax.inject.Singleton
 class DataSyncManager
     @Inject
     constructor(
-        private val api: TbaApi,
+        private val seasons: SeasonRepository,
         private val eventDao: EventDao,
         private val teamDao: TeamDao,
         private val eventRepository: EventRepository,
@@ -25,13 +26,28 @@ class DataSyncManager
             private const val TEAM_COUNT_THRESHOLD = 500
         }
 
+        private val running = AtomicBoolean(false)
+
+        @Volatile private var synced = false
+
+        /**
+         * Runs once per process: a later call (a rotation's new Activity) returns at once, unless
+         * the earlier sync was cancelled or never got a season. The season comes from
+         * [SeasonRepository], so this shares the one status fetch the season pickers make.
+         */
         suspend fun syncIfNeeded() {
+            if (synced || !running.compareAndSet(false, true)) return
             try {
-                val status = api.getStatus()
-                syncEvents(status.maxSeason)
+                val maxSeason = seasons.maxSeason()
+                if (maxSeason == null) {
+                    Log.w(TAG, "Sync skipped: no API status")
+                    return
+                }
+                syncEvents(maxSeason)
                 syncTeams()
-            } catch (e: Exception) {
-                Log.e(TAG, "Sync failed to get API status", e)
+                synced = true
+            } finally {
+                running.set(false)
             }
         }
 
