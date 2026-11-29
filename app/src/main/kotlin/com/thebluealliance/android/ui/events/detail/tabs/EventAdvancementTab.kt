@@ -47,6 +47,7 @@ import com.thebluealliance.android.ui.common.EmptyBox
 import com.thebluealliance.android.ui.common.LoadingBox
 import com.thebluealliance.android.ui.components.TableColumnGutter
 import com.thebluealliance.android.ui.components.TableIconWidth
+import com.thebluealliance.android.ui.components.TableRankWidth
 import com.thebluealliance.android.ui.components.TableRowDivider
 import com.thebluealliance.android.ui.components.TableRowPadding
 import com.thebluealliance.android.ui.components.expandableRow
@@ -157,7 +158,7 @@ private fun AdvancementPointsItem(
             Text(
                 text = tableRankLabel(rank),
                 style = MaterialTheme.typography.labelLarge,
-                modifier = Modifier.width(48.dp).padding(horizontal = TableColumnGutter),
+                modifier = Modifier.width(TableRankWidth).padding(horizontal = TableColumnGutter),
             )
             Column(modifier = Modifier.weight(1f).padding(horizontal = TableColumnGutter)) {
                 Text(
@@ -220,8 +221,9 @@ private fun AdvancementPointsItem(
                 modifier =
                     Modifier
                         .fillMaxWidth()
-                        .padding(tableDetailPadding(trailingIcon = true))
-                        .padding(bottom = 8.dp),
+                        .padding(
+                            tableDetailPadding(trailingIcon = true, leadingCell = TableRankWidth),
+                        ).padding(bottom = 8.dp),
             ) {
                 advancementBreakdownRows(points, isDistrictEvent).forEach { (label, value) ->
                     AdvancementBreakdownRow(label, value)

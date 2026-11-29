@@ -79,15 +79,23 @@ val TableCellPadding: Dp = 8.dp
 /** Width of a sort caret or a row chevron. */
 val TableIconWidth: Dp = 24.dp
 
+/** Width of a row's leading rank cell ("#12"), gutters included. */
+val TableRankWidth: Dp = 48.dp
+
 /**
- * Insets for a row's expanded detail: its labels start where the row's first cell's text does
- * ([TableRowPadding] plus that cell's [TableColumnGutter]), and its values end where the row's
- * last value does, before a [trailingIcon] cell ([TableIconWidth] plus a gutter each side).
+ * Insets for a row's expanded detail. Its labels start where the text of the row's cell after
+ * [leadingCell] does ([TableRowPadding], the [leadingCell] width, then that cell's
+ * [TableColumnGutter]), so a detail with `leadingCell = TableRankWidth` sits under the team, not
+ * the rank. Its values end where the row's last value does, before a [trailingIcon] cell
+ * ([TableIconWidth] plus a gutter each side).
  */
-fun tableDetailPadding(trailingIcon: Boolean): PaddingValues {
+fun tableDetailPadding(
+    trailingIcon: Boolean,
+    leadingCell: Dp = 0.dp,
+): PaddingValues {
     val textInset = TableRowPadding + TableColumnGutter
     val iconCell = if (trailingIcon) TableIconWidth + TableColumnGutter * 2 else 0.dp
-    return PaddingValues(start = textInset, end = textInset + iconCell)
+    return PaddingValues(start = textInset + leadingCell, end = textInset + iconCell)
 }
 
 /** Thickness of the divider under each row: Material's default, across the table's width. */

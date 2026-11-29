@@ -100,6 +100,16 @@ class TbaTableTest {
     }
 
     @Test
+    fun `expanded detail beside a rank starts under the team`() {
+        // 12dp row padding, the 48dp rank cell, then the team cell's 4dp gutter.
+        assertEquals(
+            64.dp,
+            tableDetailPadding(trailingIcon = true, leadingCell = TableRankWidth)
+                .calculateStartPadding(LayoutDirection.Ltr),
+        )
+    }
+
+    @Test
     fun `expanded detail values end on the value before the chevron`() {
         // 12dp row padding, a 32dp chevron cell, then the value cell's 4dp gutter.
         assertEquals(
