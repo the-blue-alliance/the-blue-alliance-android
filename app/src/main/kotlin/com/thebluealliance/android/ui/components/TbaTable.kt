@@ -57,6 +57,7 @@ import com.thebluealliance.android.ui.theme.BrandHeaderContainer
 import com.thebluealliance.android.ui.theme.OnBrand
 import com.thebluealliance.android.ui.theme.TbaIcons
 import com.thebluealliance.android.util.teamNumber
+import kotlin.math.ceil
 import kotlin.math.roundToInt
 
 // The house data table: a brand header band over rows of weighted columns, one table width for
@@ -592,11 +593,71 @@ class TableTextWidths internal constructor(
         style: TextStyle,
     ): Dp = text.split(' ').maxOf { of(it, style) }
 
-    /** Width of the widest whole value of [values], so a cell never wraps a number. */
+    /**
+     * Width of the widest whole value of [values], so a cell never wraps a number. Measures each
+     * character once and then only the values that could be widest (see [widestMeasuredWidth]),
+     * not every row.
+     */
     fun widestValue(
         values: List<String>,
         style: TextStyle,
-    ): Dp = values.distinct().maxOfOrNull { of(it, style) } ?: 0.dp
+    ): Dp {
+        val px =
+            widestMeasuredWidth(
+                values = values,
+                advance = { measure(it, style).multiParagraph.maxIntrinsicWidth },
+                width = { measure(it, style).size.width },
+            )
+        return with(density) { px.toDp() }
+    }
+
+    private fun measure(
+        text: String,
+        style: TextStyle,
+    ) = measurer.measure(text, style, softWrap = false, maxLines = 1)
+}
+
+/** Float summing noise allowed when comparing a value's upper bound to a measured width. */
+private const val ADVANCE_SLACK_PX = 0.01f
+
+/**
+ * The largest [width] of [values], equal to measuring every distinct value, while measuring only
+ * the values that could be widest.
+ *
+ * Each value's upper bound is the sum of its characters' [advance]s, each measured once. Values are
+ * measured from the largest bound down, stopping once no remaining bound can beat the widest
+ * measured so far. This is exact as long as no value is wider than the sum of its characters,
+ * which holds for text without positive kerning, such as the digits, signs and dashes in table
+ * cells. A shorter value can still win (proportional "#888" is wider than "#1111"); its bound
+ * puts it ahead of the longer one. Values with surrogate pairs are always measured.
+ */
+internal fun widestMeasuredWidth(
+    values: Collection<String>,
+    advance: (String) -> Float,
+    width: (String) -> Int,
+): Int {
+    val advances = HashMap<Char, Float>()
+
+    fun bound(value: String): Float =
+        if (value.any(Char::isSurrogate)) {
+            Float.POSITIVE_INFINITY
+        } else {
+            value.fold(0f) { sum, c -> sum + advances.getOrPut(c) { advance(c.toString()) } }
+        }
+
+    var widest = 0
+    for ((value, bound) in values
+        .toSet()
+        .map {
+            it to
+                bound(
+                    it,
+                )
+        }.sortedByDescending { it.second }) {
+        if (ceil(bound + ADVANCE_SLACK_PX) <= widest) break
+        widest = maxOf(widest, width(value))
+    }
+    return widest
 }
 
 /** A [TableTextWidths] for the current density, for use inside a `remember`. */
