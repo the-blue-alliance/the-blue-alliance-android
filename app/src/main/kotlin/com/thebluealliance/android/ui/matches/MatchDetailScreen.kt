@@ -295,13 +295,6 @@ fun MatchDetailScreen(
                             },
                         )
                     }
-                    val videoHeader: @Composable (Modifier) -> Unit = { modifier ->
-                        Text(
-                            text = "Match video",
-                            style = MaterialTheme.typography.titleMedium,
-                            modifier = modifier.padding(vertical = 8.dp),
-                        )
-                    }
                     ReadingWidthBox(innerPadding, Modifier.fillMaxSize()) { readingPadding ->
                         val scrollbarState = rememberLazyListState()
                         LazyColumn(
@@ -323,7 +316,6 @@ fun MatchDetailScreen(
                                         Column(
                                             modifier = Modifier.weight(1f).padding(end = 16.dp),
                                         ) {
-                                            videoHeader(Modifier)
                                             MediaGridRow(
                                                 items = mediaItems,
                                                 modifier = Modifier.padding(vertical = 4.dp),
@@ -342,9 +334,9 @@ fun MatchDetailScreen(
                                     Column { summary() }
                                 }
                                 if (mediaItems.isNotEmpty()) {
-                                    item(key = "media_header") {
+                                    // The video needs no header; its divider sets it apart.
+                                    item(key = "media_divider") {
                                         HorizontalDivider(modifier = dividerModifier)
-                                        videoHeader(Modifier.padding(horizontal = 16.dp))
                                     }
                                     item(key = "media_grid") {
                                         val columns =
