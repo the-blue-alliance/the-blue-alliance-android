@@ -1,6 +1,8 @@
 package com.thebluealliance.android.domain.model
 
+import com.thebluealliance.android.domain.AllianceRpBonuses
 import com.thebluealliance.android.domain.PLAYOFF_COMP_LEVELS
+import com.thebluealliance.android.domain.parseRpBonuses
 
 data class Match(
     val key: String,
@@ -22,6 +24,12 @@ data class Match(
     val winningAlliance: String?,
     val scoreBreakdown: String? = null,
     val videos: String? = null,
+    /**
+     * RP bonuses parsed from [scoreBreakdown]. Computed when the match is built, which the
+     * repository does off the main thread, so match rows never parse JSON while composing.
+     */
+    val rpBonuses: AllianceRpBonuses? =
+        parseRpBonuses(eventKey, compLevel, redScore, scoreBreakdown),
 )
 
 fun Match.isSurrogateFor(teamKey: String): Boolean =

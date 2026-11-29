@@ -55,7 +55,6 @@ import com.thebluealliance.android.domain.getShortLabel
 import com.thebluealliance.android.domain.model.Match
 import com.thebluealliance.android.domain.model.PlayoffType
 import com.thebluealliance.android.domain.model.displayTitleShort
-import com.thebluealliance.android.domain.rpBonuses
 import com.thebluealliance.android.ui.common.rememberQuantityStrings
 import com.thebluealliance.android.ui.theme.allianceColors
 import com.thebluealliance.android.util.teamNumber
@@ -280,7 +279,7 @@ fun MatchItem(
     val isPlayed = match.redScore >= 0
 
     val strings = rememberQuantityStrings()
-    val rpBonuses = remember(match.scoreBreakdown) { match.rpBonuses() }
+    val rpBonuses = match.rpBonuses
     val displayTime = match.predictedTime ?: match.time
     val isEstimate =
         match.predictedTime != null &&
