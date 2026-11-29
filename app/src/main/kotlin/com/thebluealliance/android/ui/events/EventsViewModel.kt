@@ -6,6 +6,7 @@ import com.thebluealliance.android.data.repository.DistrictRepository
 import com.thebluealliance.android.data.repository.EventRepository
 import com.thebluealliance.android.data.repository.MyTBARepository
 import com.thebluealliance.android.data.repository.SeasonRepository
+import com.thebluealliance.android.di.DefaultDispatcher
 import com.thebluealliance.android.domain.model.ModelType
 import com.thebluealliance.android.navigation.Screen
 import com.thebluealliance.android.ui.common.RefreshOutcome
@@ -19,6 +20,7 @@ import dagger.assisted.AssistedFactory
 import dagger.assisted.AssistedInject
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -27,6 +29,7 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -44,6 +47,7 @@ class EventsViewModel
         private val myTBARepository: MyTBARepository,
         private val authRepository: AuthRepository,
         private val userMessages: UserMessageBus,
+        @DefaultDispatcher private val defaultDispatcher: CoroutineDispatcher,
     ) : RefreshableViewModel() {
         private val _maxYear = MutableStateFlow(Year.now().value)
         val maxYear: StateFlow<Int> = _maxYear.asStateFlow()
@@ -101,7 +105,8 @@ class EventsViewModel
                             }
                         state
                     }
-                }.stateIn(
+                }.flowOn(defaultDispatcher)
+                .stateIn(
                     viewModelScope,
                     SharingStarted.WhileSubscribed(5000),
                     UiState.Loading,

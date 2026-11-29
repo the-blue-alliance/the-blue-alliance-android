@@ -38,6 +38,7 @@ class EventsViewModelSeasonTest {
             myTBARepository = mockk(relaxed = true),
             authRepository = auth,
             userMessages = UserMessageBus(),
+            defaultDispatcher = Dispatchers.Main,
         )
 
     @BeforeEach

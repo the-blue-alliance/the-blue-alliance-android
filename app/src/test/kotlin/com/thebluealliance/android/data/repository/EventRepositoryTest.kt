@@ -30,9 +30,12 @@ import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.slot
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertNotSame
 import org.junit.jupiter.api.Test
 
 class EventRepositoryTest {
@@ -119,33 +122,60 @@ class EventRepositoryTest {
             assertEquals("CA", inserted[0].state)
         }
 
+    private val casjEntity =
+        EventEntity(
+            key = "2024casj",
+            name = "Silicon Valley Regional",
+            eventCode = "casj",
+            year = 2024,
+            type = null,
+            district = null,
+            city = "San Jose",
+            state = "CA",
+            country = "USA",
+            startDate = "2024-03-27",
+            endDate = "2024-03-30",
+            week = 4,
+            shortName = "Silicon Valley",
+            website = null,
+            timezone = null,
+            webcasts = null,
+            locationName = null,
+            address = null,
+            gmapsUrl = null,
+            playoffType = 8,
+        )
+
+    @Test
+    fun `observeEventsForYear drops a re-query that returns the same rows`() =
+        runTest {
+            every { eventDao.observeByYear(2024) } returns
+                flowOf(listOf(casjEntity), listOf(casjEntity), listOf(casjEntity.copy(week = 5)))
+
+            repo.observeEventsForYear(2024).test {
+                assertEquals(4, awaitItem().single().week)
+                assertEquals(5, awaitItem().single().week)
+                awaitComplete()
+            }
+        }
+
+    @Test
+    fun `observeEventsForYear maps rows off the collecting thread`() =
+        runTest {
+            val collector = Thread.currentThread()
+            val mappedOn = mutableListOf<Thread>()
+            every { eventDao.observeByYear(2024) } returns
+                flowOf(listOf(casjEntity)).onEach { mappedOn += Thread.currentThread() }
+
+            repo.observeEventsForYear(2024).first()
+
+            assertNotSame(collector, mappedOn.single())
+        }
+
     @Test
     fun `observeEventsForYear returns domain models from DAO`() =
         runTest {
-            val entity =
-                EventEntity(
-                    key = "2024casj",
-                    name = "Silicon Valley Regional",
-                    eventCode = "casj",
-                    year = 2024,
-                    type = null,
-                    district = null,
-                    city = "San Jose",
-                    state = "CA",
-                    country = "USA",
-                    startDate = "2024-03-27",
-                    endDate = "2024-03-30",
-                    week = 4,
-                    shortName = "Silicon Valley",
-                    website = null,
-                    timezone = null,
-                    webcasts = null,
-                    locationName = null,
-                    address = null,
-                    gmapsUrl = null,
-                    playoffType = 8,
-                )
-            every { eventDao.observeByYear(2024) } returns flowOf(listOf(entity))
+            every { eventDao.observeByYear(2024) } returns flowOf(listOf(casjEntity))
 
             repo.observeEventsForYear(2024).test {
                 val events = awaitItem()
