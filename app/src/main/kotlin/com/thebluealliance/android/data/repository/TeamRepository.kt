@@ -30,21 +30,30 @@ class TeamRepository
         private val teamEventStatusDao: TeamEventStatusDao,
     ) {
         fun searchTeams(query: String): Flow<List<Team>> =
-            teamDao.search(query).map { list -> list.map { it.toDomain() } }
+            teamDao.search(query).map { list -> list.map { it.toDomain() } }.mappedOffMain()
 
         fun observeAllTeams(): Flow<List<Team>> =
-            teamDao.observeAll().map { list -> list.map { it.toDomain() } }
+            teamDao.observeAll().map { list -> list.map { it.toDomain() } }.mappedOffMain()
 
-        fun observeTeam(key: String): Flow<Team?> = teamDao.observe(key).map { it?.toDomain() }
+        fun observeTeam(key: String): Flow<Team?> =
+            teamDao
+                .observe(key)
+                .map {
+                    it?.toDomain()
+                }.mappedOffMain()
 
         fun observeTeams(keys: List<String>): Flow<List<Team>> =
-            teamDao.observeByKeys(keys).map { list -> list.map { it.toDomain() } }
+            teamDao.observeByKeys(keys).map { list -> list.map { it.toDomain() } }.mappedOffMain()
 
         fun observeTeamMedia(
             teamKey: String,
             year: Int,
         ): Flow<List<Media>> =
-            mediaDao.observeByTeamYear(teamKey, year).map { list -> list.map { it.toDomain() } }
+            mediaDao
+                .observeByTeamYear(teamKey, year)
+                .map { list ->
+                    list.map { it.toDomain() }
+                }.mappedOffMain()
 
         /** @return number of teams fetched */
         suspend fun refreshTeamsPage(page: Int): Int {
@@ -65,7 +74,11 @@ class TeamRepository
         }
 
         fun observeEventTeamKeys(eventKey: String): Flow<List<String>> =
-            eventTeamDao.observeByEvent(eventKey).map { list -> list.map { it.teamKey } }
+            eventTeamDao
+                .observeByEvent(eventKey)
+                .map { list ->
+                    list.map { it.teamKey }
+                }.mappedOffMain()
 
         suspend fun refreshEventTeams(eventKey: String) {
             val dtos = api.getEventTeams(eventKey)
@@ -97,7 +110,12 @@ class TeamRepository
         fun observeTeamEventPitLocation(
             teamKey: String,
             eventKey: String,
-        ): Flow<String?> = teamEventStatusDao.observe(teamKey, eventKey).map { it?.pitLocation }
+        ): Flow<String?> =
+            teamEventStatusDao
+                .observe(teamKey, eventKey)
+                .map {
+                    it?.pitLocation
+                }.mappedOffMain()
 
         suspend fun refreshTeamEventPitLocation(
             teamKey: String,

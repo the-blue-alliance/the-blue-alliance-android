@@ -42,6 +42,7 @@ class TeamEventDetailViewModelKeyTest {
                 matchRepository = mockk(relaxed = true),
                 regionalAdvancementRepository = mockk(relaxed = true),
                 userMessages = UserMessageBus(),
+                defaultDispatcher = Dispatchers.Main,
             )
         }
     }

@@ -24,15 +24,21 @@ class DistrictRepository
         private val districtRankingDao: DistrictRankingDao,
     ) {
         fun observeDistrict(key: String): Flow<District?> =
-            districtDao.observe(key).map { it?.toDomain() }
+            districtDao.observe(key).map { it?.toDomain() }.mappedOffMain()
 
         fun observeDistrictsForYear(year: Int): Flow<List<District>> =
-            districtDao.observeByYear(year).map { list -> list.map { it.toDomain() } }
+            districtDao
+                .observeByYear(year)
+                .map { list ->
+                    list.map { it.toDomain() }
+                }.mappedOffMain()
 
         fun observeDistrictRankings(districtKey: String): Flow<List<DistrictRanking>> =
-            districtRankingDao.observeByDistrict(districtKey).map { list ->
-                list.map { it.toDomain() }
-            }
+            districtRankingDao
+                .observeByDistrict(districtKey)
+                .map { list ->
+                    list.map { it.toDomain() }
+                }.mappedOffMain()
 
         suspend fun refreshDistrictsForYear(year: Int) {
             val dtos = api.getDistrictsForYear(year)

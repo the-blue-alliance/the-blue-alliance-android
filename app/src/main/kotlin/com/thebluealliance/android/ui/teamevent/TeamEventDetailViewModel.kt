@@ -5,6 +5,7 @@ import com.thebluealliance.android.data.repository.EventRepository
 import com.thebluealliance.android.data.repository.MatchRepository
 import com.thebluealliance.android.data.repository.RegionalAdvancementRepository
 import com.thebluealliance.android.data.repository.TeamRepository
+import com.thebluealliance.android.di.DefaultDispatcher
 import com.thebluealliance.android.domain.model.Alliance
 import com.thebluealliance.android.domain.model.Award
 import com.thebluealliance.android.domain.model.CmpAdvancement
@@ -26,11 +27,13 @@ import dagger.assisted.Assisted
 import dagger.assisted.AssistedFactory
 import dagger.assisted.AssistedInject
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 
@@ -55,6 +58,7 @@ class TeamEventDetailViewModel
         private val matchRepository: MatchRepository,
         private val regionalAdvancementRepository: RegionalAdvancementRepository,
         private val userMessages: UserMessageBus,
+        @DefaultDispatcher private val defaultDispatcher: CoroutineDispatcher,
     ) : RefreshableViewModel() {
         val teamKey: String = navKey.teamKey
         val eventKey: String = navKey.eventKey
@@ -151,6 +155,7 @@ class TeamEventDetailViewModel
         val uiState: StateFlow<TeamEventDetailUiState> =
             state
                 .combine(loadOutcomes) { base, outcomes -> base.copy(loadOutcomes = outcomes) }
+                .flowOn(defaultDispatcher)
                 .stateIn(
                     viewModelScope,
                     SharingStarted.WhileSubscribed(5000),

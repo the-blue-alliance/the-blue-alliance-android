@@ -82,7 +82,13 @@ class DistrictDetailViewModelRetryTest {
     @Test
     fun `a failed refresh over cached data offers Retry, which refreshes again`() =
         runTest {
-            DistrictDetailViewModel(Screen.DistrictDetail("2024fim"), districts, events, bus)
+            DistrictDetailViewModel(
+                Screen.DistrictDetail("2024fim"),
+                districts,
+                events,
+                bus,
+                Dispatchers.Main,
+            )
             bus.messages.test {
                 val message = awaitItem()
                 assertEquals("Couldn't refresh district", message.text)
@@ -96,7 +102,13 @@ class DistrictDetailViewModelRetryTest {
 
     private fun TestScope.subscribedViewModel(): DistrictDetailViewModel {
         val viewModel =
-            DistrictDetailViewModel(Screen.DistrictDetail("2024fim"), districts, events, bus)
+            DistrictDetailViewModel(
+                Screen.DistrictDetail("2024fim"),
+                districts,
+                events,
+                bus,
+                Dispatchers.Main,
+            )
         backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
             viewModel.uiState.collect {}
         }

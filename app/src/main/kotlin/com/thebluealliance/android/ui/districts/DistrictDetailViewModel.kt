@@ -3,6 +3,7 @@ package com.thebluealliance.android.ui.districts
 import androidx.lifecycle.viewModelScope
 import com.thebluealliance.android.data.repository.DistrictRepository
 import com.thebluealliance.android.data.repository.EventRepository
+import com.thebluealliance.android.di.DefaultDispatcher
 import com.thebluealliance.android.navigation.Screen
 import com.thebluealliance.android.ui.common.RefreshOutcome
 import com.thebluealliance.android.ui.common.RefreshableViewModel
@@ -12,6 +13,7 @@ import dagger.assisted.Assisted
 import dagger.assisted.AssistedFactory
 import dagger.assisted.AssistedInject
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -20,6 +22,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import java.util.concurrent.atomic.AtomicInteger
@@ -33,6 +36,7 @@ class DistrictDetailViewModel
         private val districtRepository: DistrictRepository,
         private val eventRepository: EventRepository,
         private val userMessages: UserMessageBus,
+        @DefaultDispatcher private val defaultDispatcher: CoroutineDispatcher,
     ) : RefreshableViewModel() {
         private val initialDistrictKey: String = navKey.districtKey
         private val districtAbbreviation: String = initialDistrictKey.drop(4)
@@ -79,7 +83,12 @@ class DistrictDetailViewModel
                         },
                     loadOutcomes = outcomes,
                 )
-            }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), DistrictDetailUiState())
+            }.flowOn(defaultDispatcher)
+                .stateIn(
+                    viewModelScope,
+                    SharingStarted.WhileSubscribed(5000),
+                    DistrictDetailUiState(),
+                )
 
         init {
             fetchAvailableYears()
