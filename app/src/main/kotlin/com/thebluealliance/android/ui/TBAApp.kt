@@ -2,7 +2,6 @@ package com.thebluealliance.android.ui
 
 import android.app.Activity
 import android.graphics.Color
-import android.graphics.drawable.ColorDrawable
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.LocalActivity
@@ -21,6 +20,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.toArgb
+import androidx.core.graphics.drawable.toDrawable
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation3.runtime.NavKey
 import com.google.firebase.Firebase
@@ -113,7 +113,7 @@ fun TBAApp(
 private fun WindowBackgroundEffect(activity: Activity?) {
     val background = MaterialTheme.colorScheme.background
     LaunchedEffect(activity, background) {
-        activity?.window?.setBackgroundDrawable(ColorDrawable(background.toArgb()))
+        activity?.window?.setBackgroundDrawable(background.toArgb().toDrawable())
     }
 }
 
