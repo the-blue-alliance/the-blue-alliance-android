@@ -40,6 +40,7 @@ import com.thebluealliance.android.navigation.ShortcutAction
 import com.thebluealliance.android.navigation.TbaDeepLinks
 import com.thebluealliance.android.ui.TBAApp
 import com.thebluealliance.android.widget.TeamTrackingWidgetOpenAction
+import dagger.Lazy
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.channels.BufferOverflow
@@ -53,11 +54,12 @@ import javax.inject.Inject
 
 @AndroidEntryPoint
 class MainActivity : ComponentActivity() {
-    @Inject lateinit var firebaseAuth: FirebaseAuth
+    // Lazy, and fetched off main: none of these is needed for the first frame.
+    @Inject lateinit var firebaseAuth: Lazy<FirebaseAuth>
 
-    @Inject lateinit var dataSyncManager: DataSyncManager
+    @Inject lateinit var dataSyncManager: Lazy<DataSyncManager>
 
-    @Inject lateinit var deviceRegistrationManager: DeviceRegistrationManager
+    @Inject lateinit var deviceRegistrationManager: Lazy<DeviceRegistrationManager>
 
     @Inject lateinit var themePreferences: ThemePreferences
 
@@ -121,10 +123,12 @@ class MainActivity : ComponentActivity() {
         startInStoredTheme()
 
         // Register device if already signed in
-        lifecycleScope.launch { deviceRegistrationManager.registerIfNeeded() }
+        lifecycleScope.launch(Dispatchers.Default) {
+            deviceRegistrationManager.get().registerIfNeeded()
+        }
 
         // Sync missing event years and team pages for comprehensive search
-        lifecycleScope.launch { dataSyncManager.syncIfNeeded() }
+        lifecycleScope.launch(Dispatchers.Default) { dataSyncManager.get().syncIfNeeded() }
     }
 
     /**
@@ -285,7 +289,7 @@ class MainActivity : ComponentActivity() {
                         googleIdToken.idToken,
                         null,
                     )
-                firebaseAuth.signInWithCredential(firebaseCredential).await()
+                firebaseAuth.get().signInWithCredential(firebaseCredential).await()
                 requestNotificationPermission()
             } catch (e: NoCredentialException) {
                 Log.i("MainActivity", "No Google credential available", e)
@@ -302,7 +306,7 @@ class MainActivity : ComponentActivity() {
                 val fakeIdToken =
                     """{"sub":"2","email":"user@thebluealliance.com","email_verified":true}"""
                 val credential = GoogleAuthProvider.getCredential(fakeIdToken, null)
-                firebaseAuth.signInWithCredential(credential).await()
+                firebaseAuth.get().signInWithCredential(credential).await()
                 Log.d("MainActivity", "Emulator sign-in succeeded")
                 requestNotificationPermission()
             } catch (e: Exception) {
