@@ -6,7 +6,6 @@ import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.slideOutVertically
-import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.LocalBringIntoViewSpec
 import androidx.compose.foundation.layout.Box
@@ -36,6 +35,7 @@ import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.input.key.onKeyEvent
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation3.runtime.NavKey
@@ -150,6 +150,10 @@ fun TBANavigation(
     // Top-level screens, and the screens opened from More, which keep its tab highlighted.
     val showBottomBar = TOP_LEVEL_DESTINATIONS.any { it.isSelectedFor(navState.currentRoute) }
 
+    // Screens shift toward the leading edge going forward, so RTL mirrors them.
+    val layoutDirection = LocalLayoutDirection.current
+    val density = LocalDensity.current
+
     // Once in use, the rail stays put on every screen, so pushing or popping a detail screen
     // doesn't slide it out and reflow the content beside it.
     val useRail = useNavigationRail(currentWindowAdaptiveInfo().windowSizeClass)
@@ -208,35 +212,16 @@ fun TBANavigation(
                     .clipToBounds()
                     .background(MaterialTheme.colorScheme.background),
             transitionSpec = {
-                slideInHorizontally(
-                    animationSpec = TBAMotionTokens.defaultSpatialSpec(),
-                    initialOffsetX = { it },
-                ) togetherWith
-                    slideOutHorizontally(
-                        animationSpec = TBAMotionTokens.defaultSpatialSpec(),
-                        targetOffsetX = { -it },
-                    )
+                Transitions.between(initialState, targetState) {
+                    Transitions.sharedAxisX(forward = true, layoutDirection, density)
+                }
             },
             popTransitionSpec = {
-                slideInHorizontally(
-                    animationSpec = TBAMotionTokens.defaultSpatialSpec(),
-                    initialOffsetX = { -it },
-                ) togetherWith
-                    slideOutHorizontally(
-                        animationSpec = TBAMotionTokens.defaultSpatialSpec(),
-                        targetOffsetX = { it },
-                    )
+                Transitions.between(initialState, targetState) {
+                    Transitions.sharedAxisX(forward = false, layoutDirection, density)
+                }
             },
-            predictivePopTransitionSpec = {
-                slideInHorizontally(
-                    animationSpec = TBAMotionTokens.defaultSpatialSpec(),
-                    initialOffsetX = { -it },
-                ) togetherWith
-                    slideOutHorizontally(
-                        animationSpec = TBAMotionTokens.defaultSpatialSpec(),
-                        targetOffsetX = { it },
-                    )
-            },
+            predictivePopTransitionSpec = { Transitions.predictivePop(layoutDirection, density) },
             onBack = { navigator.goBack() },
             sceneStrategies = listOf(rememberEventMatchesSceneStrategy()),
             entries =
@@ -245,7 +230,7 @@ fun TBANavigation(
                     entryProvider =
                         entryProvider {
                             entry<Screen.Events>(
-                                metadata = Transitions.topLevelTransitionSpec,
+                                metadata = Transitions.tabRoot,
                             ) { events ->
                                 val viewModel =
                                     hiltViewModel<EventsViewModel, EventsViewModel.Factory>(
@@ -262,7 +247,7 @@ fun TBANavigation(
                                 )
                             }
                             entry<Screen.Teams>(
-                                metadata = Transitions.topLevelTransitionSpec,
+                                metadata = Transitions.tabRoot,
                             ) {
                                 TeamsScreen(
                                     onNavigateToTeam = { teamKey ->
@@ -273,7 +258,7 @@ fun TBANavigation(
                                 )
                             }
                             entry<Screen.Districts>(
-                                metadata = Transitions.topLevelTransitionSpec,
+                                metadata = Transitions.tabRoot,
                             ) {
                                 DistrictsScreen(
                                     onNavigateToDistrict = { districtKey ->
@@ -284,9 +269,7 @@ fun TBANavigation(
                                         tabReselectFlows[Screen.Districts] ?: emptyFlow(),
                                 )
                             }
-                            entry<Screen.RegionalAdvancement>(
-                                metadata = Transitions.topLevelTransitionSpec,
-                            ) { regional ->
+                            entry<Screen.RegionalAdvancement> { regional ->
                                 val viewModel =
                                     hiltViewModel<
                                         RegionalAdvancementViewModel,
@@ -307,7 +290,7 @@ fun TBANavigation(
                                 )
                             }
                             entry<Screen.More>(
-                                metadata = Transitions.topLevelTransitionSpec,
+                                metadata = Transitions.tabRoot,
                             ) {
                                 val moreViewModel: MoreViewModel = hiltViewModel()
                                 val sponsors by moreViewModel.sponsors.collectAsStateWithLifecycle()
@@ -323,9 +306,7 @@ fun TBANavigation(
                                     sponsors = sponsors,
                                 )
                             }
-                            entry<Screen.MyTBA>(
-                                metadata = Transitions.topLevelTransitionSpec,
-                            ) {
+                            entry<Screen.MyTBA> {
                                 MyTBAScreen(
                                     onSignIn = { activity.startGoogleSignIn() },
                                     onNavigateToTeam = { teamKey ->
@@ -347,25 +328,19 @@ fun TBANavigation(
                                     reselectFlow = tabReselectFlows[Screen.MyTBA] ?: emptyFlow(),
                                 )
                             }
-                            entry<Screen.Settings>(
-                                metadata = Transitions.topLevelTransitionSpec,
-                            ) {
+                            entry<Screen.Settings> {
                                 SettingsScreen(
                                     onNavigateUp = { navigator.navigateUp() },
                                     onNavigateToSearch = { navigator.navigate(Screen.Search) },
                                 )
                             }
-                            entry<Screen.About>(
-                                metadata = Transitions.topLevelTransitionSpec,
-                            ) {
+                            entry<Screen.About> {
                                 AboutScreen(
                                     onNavigateUp = { navigator.navigateUp() },
                                     onNavigateToSearch = { navigator.navigate(Screen.Search) },
                                 )
                             }
-                            entry<Screen.Thanks>(
-                                metadata = Transitions.topLevelTransitionSpec,
-                            ) {
+                            entry<Screen.Thanks> {
                                 ThanksScreen(
                                     onNavigateUp = { navigator.navigateUp() },
                                     onNavigateToSearch = { navigator.navigate(Screen.Search) },
