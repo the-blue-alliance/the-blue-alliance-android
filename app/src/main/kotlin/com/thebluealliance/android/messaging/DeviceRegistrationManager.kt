@@ -1,7 +1,6 @@
 package com.thebluealliance.android.messaging
 
 import android.content.SharedPreferences
-import android.os.Build
 import android.util.Log
 import androidx.core.content.edit
 import androidx.work.BackoffPolicy
@@ -28,6 +27,7 @@ class DeviceRegistrationManager
         private val authRepository: AuthRepository,
         private val sharedPreferences: SharedPreferences,
         private val workManager: WorkManager,
+        private val deviceInfo: DeviceInfo,
     ) {
         companion object {
             private const val TAG = "DeviceRegistration"
@@ -80,7 +80,7 @@ class DeviceRegistrationManager
                     clientApi.unregisterDevice(
                         RegisterDeviceRequestDto(
                             mobileId = token,
-                            name = Build.MODEL,
+                            name = deviceInfo.model,
                             deviceUuid = deviceUuid,
                         ),
                     )
@@ -97,7 +97,7 @@ class DeviceRegistrationManager
                 clientApi.registerDevice(
                     RegisterDeviceRequestDto(
                         mobileId = token,
-                        name = Build.MODEL,
+                        name = deviceInfo.model,
                         deviceUuid = deviceUuid,
                     ),
                 )

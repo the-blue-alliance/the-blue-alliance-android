@@ -2,7 +2,6 @@ package com.thebluealliance.android.messaging
 
 import android.content.Context
 import android.content.SharedPreferences
-import android.os.Build
 import android.util.Log
 import androidx.core.content.edit
 import androidx.hilt.work.HiltWorker
@@ -21,6 +20,7 @@ class DeviceRegistrationWorker
         @Assisted workerParams: WorkerParameters,
         private val clientApi: ClientApi,
         private val sharedPreferences: SharedPreferences,
+        private val deviceInfo: DeviceInfo,
     ) : CoroutineWorker(appContext, workerParams) {
         companion object {
             const val KEY_FCM_TOKEN = "fcm_token"
@@ -36,7 +36,7 @@ class DeviceRegistrationWorker
                 clientApi.registerDevice(
                     RegisterDeviceRequestDto(
                         mobileId = token,
-                        name = Build.MODEL,
+                        name = deviceInfo.model,
                         deviceUuid = deviceUuid,
                     ),
                 )

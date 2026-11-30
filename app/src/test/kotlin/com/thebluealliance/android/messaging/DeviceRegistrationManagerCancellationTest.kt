@@ -1,7 +1,6 @@
 package com.thebluealliance.android.messaging
 
 import android.content.SharedPreferences
-import android.os.Build
 import android.util.Log
 import androidx.work.OneTimeWorkRequest
 import androidx.work.WorkManager
@@ -23,7 +22,6 @@ import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
-import sun.misc.Unsafe
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class DeviceRegistrationManagerCancellationTest {
@@ -31,13 +29,18 @@ class DeviceRegistrationManagerCancellationTest {
     private val authRepository: AuthRepository = mockk()
     private val sharedPreferences: SharedPreferences = mockk(relaxed = true)
     private val workManager: WorkManager = mockk(relaxed = true)
+    private val deviceInfo = mockk<DeviceInfo> { every { model } returns "Pixel" }
     private val manager =
-        DeviceRegistrationManager(clientApi, authRepository, sharedPreferences, workManager)
+        DeviceRegistrationManager(
+            clientApi,
+            authRepository,
+            sharedPreferences,
+            workManager,
+            deviceInfo,
+        )
 
     @BeforeEach
     fun setUp() {
-        // The JVM's stub android.jar leaves Build.MODEL null, which the request DTO rejects.
-        setBuildModel("Pixel")
         mockkStatic(Log::class)
         every { Log.d(any(), any()) } returns 0
         every { Log.e(any(), any(), any()) } returns 0
@@ -74,18 +77,9 @@ class DeviceRegistrationManagerCancellationTest {
                     continuedAfterCancel = true
                 }
             runCurrent()
+            coVerify(exactly = 1) { clientApi.registerDevice(any()) }
             job.cancel()
             job.join()
             assertFalse(continuedAfterCancel)
         }
-
-    private fun setBuildModel(model: String) {
-        val field = Build::class.java.getField("MODEL")
-        val unsafe =
-            Unsafe::class.java
-                .getDeclaredField("theUnsafe")
-                .apply { isAccessible = true }
-                .get(null) as Unsafe
-        unsafe.putObject(unsafe.staticFieldBase(field), unsafe.staticFieldOffset(field), model)
-    }
 }
