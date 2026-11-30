@@ -110,7 +110,10 @@ class MatchDetailViewModelTitleTest {
         )
 
     /** Every state the screen would see, with Room emitting fetched rows after each fetch returns. */
-    private fun TestScope.statesWithUncachedRoom(matchKey: String): List<MatchDetailUiState> {
+    private fun TestScope.statesWithUncachedRoom(
+        matchKey: String,
+        loaded: Match = semifinal,
+    ): List<MatchDetailUiState> {
         val matchRow = MutableStateFlow<Match?>(null)
         val eventRow = MutableStateFlow<Event?>(null)
         every { matches.observeMatch(any()) } returns matchRow
@@ -119,7 +122,7 @@ class MatchDetailViewModelTitleTest {
         val scope: TestScope = this
         val later = StandardTestDispatcher(testScheduler)
         coEvery { matches.refreshMatch(any()) } coAnswers {
-            scope.launch(later) { matchRow.value = semifinal }
+            scope.launch(later) { matchRow.value = loaded }
         }
         coEvery { events.refreshEvent(any()) } coAnswers {
             scope.launch(later) { eventRow.value = doubleElimEvent }
@@ -186,9 +189,37 @@ class MatchDetailViewModelTitleTest {
     @Test
     fun `an uncached playoff match takes one title, for its event's playoff type`() =
         runTest {
-            val titles =
-                statesWithUncachedRoom("2025notreal_sf1m1").mapNotNull { it.title }.distinct()
-            assertEquals(listOf("Match 1 (Round 1)"), titles)
+            assertEquals(
+                listOf(null, "Match 1 (Round 1)"),
+                statesWithUncachedRoom("2025notreal_sf1m1").titleSequence(),
+            )
+        }
+
+    @Test
+    fun `an uncached qual keeps its title through load`() =
+        runTest {
+            val qual =
+                semifinal.copy(key = "2025notreal_qm5", compLevel = CompLevel.QUAL, matchNumber = 5)
+            assertEquals(
+                listOf("Qual 5"),
+                statesWithUncachedRoom("2025notreal_qm5", loaded = qual).titleSequence(),
+            )
+        }
+
+    @Test
+    fun `a loaded match that drops out of the cache stays shown`() =
+        runTest {
+            val matchRow = MutableStateFlow<Match?>(semifinal)
+            every { matches.observeMatch(any()) } returns matchRow
+            every { events.observeEvent(any()) } returns flowOf(doubleElimEvent)
+            val vm = viewModel("2025notreal_sf1m1")
+            val states = mutableListOf<MatchDetailUiState>()
+            backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
+                vm.uiState.collect { states += it }
+            }
+            matchRow.value = null
+            assertEquals(listOf(null, "Match 1 (Round 1)"), states.titleSequence())
+            assertEquals(semifinal.key, states.last().match?.key)
         }
 
     @Test
@@ -239,3 +270,10 @@ class MatchDetailViewModelTitleTest {
             assertEquals(true, state("2025notreal_sf1m1").canShare)
         }
 }
+
+/** Titles in the order the screen would draw them, repeats of the same title collapsed. */
+private fun List<MatchDetailUiState>.titleSequence(): List<String?> =
+    map { it.title }.fold(mutableListOf()) { acc, title ->
+        if (acc.isEmpty() || acc.last() != title) acc += title
+        acc
+    }

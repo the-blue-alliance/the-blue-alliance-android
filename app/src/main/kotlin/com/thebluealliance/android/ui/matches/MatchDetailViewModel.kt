@@ -5,6 +5,7 @@ import com.thebluealliance.android.data.repository.EventRepository
 import com.thebluealliance.android.data.repository.MatchRepository
 import com.thebluealliance.android.domain.PLAYOFF_COMP_LEVELS
 import com.thebluealliance.android.domain.getFullLabel
+import com.thebluealliance.android.domain.model.Match
 import com.thebluealliance.android.domain.model.PlayoffType
 import com.thebluealliance.android.domain.model.withPlayoffAlliances
 import com.thebluealliance.android.domain.qualLabelFromKey
@@ -22,6 +23,7 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.runningFold
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.serialization.json.Json
@@ -68,7 +70,12 @@ class MatchDetailViewModel
 
         val uiState: StateFlow<MatchDetailUiState> =
             combine(
-                matchRepository.observeMatch(matchKey),
+                // Keeps the last match shown if its row drops out of the cache (say, an event's
+                // match list refresh replacing its rows), so the screen and title never go back
+                // to loading.
+                matchRepository
+                    .observeMatch(matchKey)
+                    .runningFold(null as Match?) { last, match -> match ?: last },
                 eventRepository.observeEvent(eventKey),
                 eventRepository.observeEventAlliances(eventKey),
                 refreshOutcome,
