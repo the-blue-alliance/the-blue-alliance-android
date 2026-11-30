@@ -134,6 +134,20 @@ fun Match.getFullLabel(playoffType: PlayoffType): String =
         -> getCompLevelFullLabel()
     }
 
+private val QUAL_KEY = Regex("_qm(\\d+)$")
+
+/**
+ * The full label of a qual match from its key alone ("2025hop_qm5" -> "Qual 5"), or null for
+ * playoff matches, whose labels depend on the event's playoff type.
+ */
+fun qualLabelFromKey(matchKey: String): String? =
+    QUAL_KEY
+        .find(matchKey)
+        ?.groupValues
+        ?.get(1)
+        ?.toIntOrNull()
+        ?.let { "Qual $it" }
+
 private fun Match.getCompLevelShortLabel(): String =
     when (compLevel) {
         CompLevel.QUAL -> "Q$matchNumber"

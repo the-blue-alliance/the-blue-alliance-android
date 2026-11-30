@@ -3,8 +3,11 @@ package com.thebluealliance.android.ui.matches
 import androidx.lifecycle.viewModelScope
 import com.thebluealliance.android.data.repository.EventRepository
 import com.thebluealliance.android.data.repository.MatchRepository
+import com.thebluealliance.android.domain.PLAYOFF_COMP_LEVELS
+import com.thebluealliance.android.domain.getFullLabel
 import com.thebluealliance.android.domain.model.PlayoffType
 import com.thebluealliance.android.domain.model.withPlayoffAlliances
+import com.thebluealliance.android.domain.qualLabelFromKey
 import com.thebluealliance.android.navigation.Screen
 import com.thebluealliance.android.ui.common.RefreshOutcome
 import com.thebluealliance.android.ui.common.RefreshableViewModel
@@ -49,6 +52,12 @@ class MatchDetailViewModel
 
         private val matchMissing = MutableStateFlow(false)
 
+        // True once the event is cached or fetching it has given up.
+        private val eventSettled = MutableStateFlow(false)
+
+        // Known from the key alone, so the title never changes as the match loads.
+        private val initialTitle: String? = qualLabelFromKey(matchKey)
+
         private val timeFormatter =
             DateTimeFormatter.ofPattern(
                 "EEE, MMM d, yyyy 'at' h:mm a",
@@ -61,8 +70,8 @@ class MatchDetailViewModel
                 eventRepository.observeEvent(eventKey),
                 eventRepository.observeEventAlliances(eventKey),
                 refreshOutcome,
-                matchMissing,
-            ) { match, event, alliances, outcome, missing ->
+                combine(matchMissing, eventSettled, ::Pair),
+            ) { match, event, alliances, outcome, (missing, eventDone) ->
                 val breakdown = match?.scoreBreakdown?.let { parseScoreBreakdown(it) }
                 val videos = match?.videos?.let { parseVideos(it) } ?: emptyList()
                 val timeToDisplay = match?.actualTime ?: match?.predictedTime ?: match?.time
@@ -75,31 +84,52 @@ class MatchDetailViewModel
                     formatMatchTime(timeToDisplay)?.let {
                         if (isEstimate) "$it (est.)" else it
                     }
+                val playoffType = event?.playoffType ?: PlayoffType.OTHER
+                // Only give up on an empty cache once a refresh has actually finished.
+                val loadFailed = match == null && !missing && outcome != RefreshOutcome.PENDING
+                val title =
+                    when {
+                        match == null ->
+                            initialTitle ?: "Match".takeIf { loadFailed || missing }
+                        // A playoff label depends on the event's playoff type.
+                        match.compLevel !in PLAYOFF_COMP_LEVELS || event != null || eventDone ->
+                            match.getFullLabel(playoffType)
+                        else -> null
+                    }
                 MatchDetailUiState(
+                    matchKey = matchKey,
+                    title = title,
                     match = match?.withPlayoffAlliances(alliances),
                     scoreBreakdown = breakdown,
                     eventName = event?.name,
                     eventKey = event?.key,
-                    playoffType = event?.playoffType ?: PlayoffType.OTHER,
+                    playoffType = playoffType,
                     formattedTime = formattedTime,
                     videos = videos,
                     year = year,
-                    // Only give up on an empty cache once a refresh has actually finished.
-                    loadFailed = match == null && !missing && outcome != RefreshOutcome.PENDING,
+                    loadFailed = loadFailed,
                     matchMissing = missing,
                 )
-            }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), MatchDetailUiState())
+            }.stateIn(
+                viewModelScope,
+                SharingStarted.WhileSubscribed(5000),
+                MatchDetailUiState(matchKey = matchKey, title = initialTitle, year = year),
+            )
 
         init {
             refresh()
             viewModelScope.launch {
                 // Fetch event only if not already cached (e.g. deep-linked to match)
-                val cached = eventRepository.observeEvent(eventKey).first()
-                if (cached == null) {
-                    try {
-                        eventRepository.refreshEvent(eventKey)
-                    } catch (_: Exception) {
+                try {
+                    val cached = eventRepository.observeEvent(eventKey).first()
+                    if (cached == null) {
+                        try {
+                            eventRepository.refreshEvent(eventKey)
+                        } catch (_: Exception) {
+                        }
                     }
+                } finally {
+                    eventSettled.value = true
                 }
             }
         }

@@ -58,13 +58,11 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.window.core.layout.WindowSizeClass
 import com.thebluealliance.android.domain.AllianceRpBonuses
 import com.thebluealliance.android.domain.BREAKDOWN_MISSING
-import com.thebluealliance.android.domain.INFO_SEPARATOR
 import com.thebluealliance.android.domain.MatchAdvancementMsgs
 import com.thebluealliance.android.domain.NO_VALUE
 import com.thebluealliance.android.domain.camelCaseToLabel
 import com.thebluealliance.android.domain.formatBreakdownValue
 import com.thebluealliance.android.domain.getAdvancement
-import com.thebluealliance.android.domain.getFullLabel
 import com.thebluealliance.android.domain.model.Match
 import com.thebluealliance.android.domain.model.PlayoffType
 import com.thebluealliance.android.domain.model.displayTitle
@@ -148,28 +146,16 @@ fun MatchDetailScreen(
     val paneChrome = LocalDetailPaneChrome.current
     // Esc deselects the match and closes the pane, like its Close button.
     EscapeHandler(enabled = paneChrome != null) { paneChrome?.onClose?.invoke() }
+    // Share and the title come from the key, so neither changes as a match opens or loads.
     val shareAction =
-        uiState.match?.let { match ->
-            TopBarAction(
-                label = "Share",
-                icon = TbaIcons.Share,
-                onClick = {
-                    val eventLabel =
-                        uiState.eventName
-                            ?.takeIf {
-                                it.isNotBlank()
-                            }?.let { "${uiState.year} $it$INFO_SEPARATOR" }
-                            ?: ""
-                    context.shareTbaUrl(
-                        title = "$eventLabel${match.getFullLabel(uiState.playoffType)}",
-                        url = "https://www.thebluealliance.com/match/${match.key}",
-                    )
-                },
-            )
-        }
+        TopBarAction(
+            label = "Share",
+            icon = TbaIcons.Share,
+            onClick = { context.shareTbaUrl(title = uiState.shareTitle, url = uiState.shareUrl) },
+        )
     val title: @Composable () -> Unit = {
         TopBarTitle(
-            text = uiState.match?.getFullLabel(uiState.playoffType) ?: "Match",
+            text = uiState.title.orEmpty(),
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
         )
@@ -195,7 +181,7 @@ fun MatchDetailScreen(
                     onRefresh = viewModel::refresh,
                     isRefreshing = isRefreshing,
                     title = title,
-                    secondaryActions = listOfNotNull(shareAction),
+                    secondaryActions = listOf(shareAction),
                     closeAction =
                         TopBarAction(
                             label = "Close match",
@@ -212,7 +198,7 @@ fun MatchDetailScreen(
                         TooltipIconButton("Back", TbaIcons.ArrowBack, onNavigateUp)
                     },
                     secondaryActions =
-                        listOfNotNull(
+                        listOf(
                             TopBarAction(
                                 label = "Search",
                                 icon = TbaIcons.Search,
