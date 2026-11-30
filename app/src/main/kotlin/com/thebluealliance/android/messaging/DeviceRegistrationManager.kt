@@ -1,7 +1,6 @@
 package com.thebluealliance.android.messaging
 
 import android.content.SharedPreferences
-import android.os.Build
 import android.util.Log
 import androidx.core.content.edit
 import androidx.work.BackoffPolicy
@@ -15,6 +14,7 @@ import com.google.firebase.messaging.FirebaseMessaging
 import com.thebluealliance.android.data.remote.ClientApi
 import com.thebluealliance.android.data.remote.dto.RegisterDeviceRequestDto
 import com.thebluealliance.android.data.repository.AuthRepository
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.tasks.await
 import java.util.concurrent.TimeUnit
 import javax.inject.Inject
@@ -28,6 +28,7 @@ class DeviceRegistrationManager
         private val authRepository: AuthRepository,
         private val sharedPreferences: SharedPreferences,
         private val workManager: WorkManager,
+        private val deviceInfo: DeviceInfo,
     ) {
         companion object {
             private const val TAG = "DeviceRegistration"
@@ -54,6 +55,8 @@ class DeviceRegistrationManager
                 val lastRegistered = sharedPreferences.getString(PREF_REGISTERED_TOKEN, null)
                 if (token == lastRegistered) return
                 register(token)
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: Exception) {
                 Log.e(TAG, "Failed to get FCM token", e)
             }
@@ -68,6 +71,8 @@ class DeviceRegistrationManager
             try {
                 val token = FirebaseMessaging.getInstance().token.await()
                 register(token)
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: Exception) {
                 Log.e(TAG, "Registration failed after sign-in", e)
             }
@@ -80,11 +85,13 @@ class DeviceRegistrationManager
                     clientApi.unregisterDevice(
                         RegisterDeviceRequestDto(
                             mobileId = token,
-                            name = Build.MODEL,
+                            name = deviceInfo.model,
                             deviceUuid = deviceUuid,
                         ),
                     )
                 }
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: Exception) {
                 Log.e(TAG, "Unregister failed", e)
             } finally {
@@ -97,12 +104,14 @@ class DeviceRegistrationManager
                 clientApi.registerDevice(
                     RegisterDeviceRequestDto(
                         mobileId = token,
-                        name = Build.MODEL,
+                        name = deviceInfo.model,
                         deviceUuid = deviceUuid,
                     ),
                 )
                 sharedPreferences.edit { putString(PREF_REGISTERED_TOKEN, token) }
                 Log.d(TAG, "Registered device with token ${token.take(10)}...")
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: Exception) {
                 Log.e(TAG, "Registration failed, scheduling retry", e)
                 enqueueRetry(token)
