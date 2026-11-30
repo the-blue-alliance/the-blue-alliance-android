@@ -34,6 +34,7 @@ import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.util.Locale
+import kotlin.coroutines.cancellation.CancellationException
 
 @HiltViewModel(assistedFactory = MatchDetailViewModel.Factory::class)
 class MatchDetailViewModel
@@ -52,8 +53,9 @@ class MatchDetailViewModel
 
         private val matchMissing = MutableStateFlow(false)
 
-        // True once the event is cached or fetching it has given up.
-        private val eventSettled = MutableStateFlow(false)
+        // Set only on failure: a fetch that works shows up as the cached event itself, so a
+        // playoff title never draws for the default playoff type before the event arrives.
+        private val eventFetchFailed = MutableStateFlow(false)
 
         // Known from the key alone, so the title never changes as the match loads.
         private val initialTitle: String? = qualLabelFromKey(matchKey)
@@ -70,8 +72,8 @@ class MatchDetailViewModel
                 eventRepository.observeEvent(eventKey),
                 eventRepository.observeEventAlliances(eventKey),
                 refreshOutcome,
-                combine(matchMissing, eventSettled, ::Pair),
-            ) { match, event, alliances, outcome, (missing, eventDone) ->
+                combine(matchMissing, eventFetchFailed, ::Pair),
+            ) { match, event, alliances, outcome, (missing, eventFailed) ->
                 val breakdown = match?.scoreBreakdown?.let { parseScoreBreakdown(it) }
                 val videos = match?.videos?.let { parseVideos(it) } ?: emptyList()
                 val timeToDisplay = match?.actualTime ?: match?.predictedTime ?: match?.time
@@ -85,14 +87,15 @@ class MatchDetailViewModel
                         if (isEstimate) "$it (est.)" else it
                     }
                 val playoffType = event?.playoffType ?: PlayoffType.OTHER
-                // Only give up on an empty cache once a refresh has actually finished.
-                val loadFailed = match == null && !missing && outcome != RefreshOutcome.PENDING
+                // Only a failed refresh leaves the cache empty: a successful one stores the match,
+                // which may reach this combine just after the outcome does.
+                val loadFailed = match == null && !missing && outcome == RefreshOutcome.FAILED
+                // Shown late rather than changed: blank until it is final.
                 val title =
                     when {
-                        match == null ->
-                            initialTitle ?: "Match".takeIf { loadFailed || missing }
+                        match == null -> initialTitle
                         // A playoff label depends on the event's playoff type.
-                        match.compLevel !in PLAYOFF_COMP_LEVELS || event != null || eventDone ->
+                        match.compLevel !in PLAYOFF_COMP_LEVELS || event != null || eventFailed ->
                             match.getFullLabel(playoffType)
                         else -> null
                     }
@@ -120,16 +123,15 @@ class MatchDetailViewModel
             refresh()
             viewModelScope.launch {
                 // Fetch event only if not already cached (e.g. deep-linked to match)
-                try {
-                    val cached = eventRepository.observeEvent(eventKey).first()
-                    if (cached == null) {
-                        try {
-                            eventRepository.refreshEvent(eventKey)
-                        } catch (_: Exception) {
-                        }
+                val cached = eventRepository.observeEvent(eventKey).first()
+                if (cached == null) {
+                    try {
+                        eventRepository.refreshEvent(eventKey)
+                    } catch (e: CancellationException) {
+                        throw e
+                    } catch (_: Exception) {
+                        eventFetchFailed.value = true
                     }
-                } finally {
-                    eventSettled.value = true
                 }
             }
         }

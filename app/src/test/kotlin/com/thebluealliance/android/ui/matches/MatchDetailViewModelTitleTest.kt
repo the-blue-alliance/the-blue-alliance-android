@@ -1,5 +1,6 @@
 package com.thebluealliance.android.ui.matches
 
+import android.util.Log
 import com.thebluealliance.android.data.repository.EventRepository
 import com.thebluealliance.android.data.repository.MatchRepository
 import com.thebluealliance.android.domain.model.CompLevel
@@ -11,22 +12,31 @@ import com.thebluealliance.android.ui.common.UserMessageBus
 import io.mockk.coEvery
 import io.mockk.every
 import io.mockk.mockk
+import io.mockk.mockkStatic
+import io.mockk.unmockkStatic
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
+import okhttp3.ResponseBody.Companion.toResponseBody
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
+import retrofit2.HttpException
+import retrofit2.Response
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class MatchDetailViewModelTitleTest {
@@ -77,6 +87,8 @@ class MatchDetailViewModelTitleTest {
     @BeforeEach
     fun setUp() {
         Dispatchers.setMain(UnconfinedTestDispatcher())
+        mockkStatic(Log::class)
+        every { Log.w(any(), any<String>(), any()) } returns 0
         // Nothing loads unless a test says so.
         every { matches.observeMatch(any()) } returns MutableSharedFlow()
         every { events.observeEvent(any()) } returns flowOf(null)
@@ -86,16 +98,43 @@ class MatchDetailViewModelTitleTest {
     @AfterEach
     fun tearDown() {
         Dispatchers.resetMain()
+        unmockkStatic(Log::class)
+    }
+
+    private fun TestScope.viewModel(matchKey: String): MatchDetailViewModel =
+        MatchDetailViewModel(
+            navKey = Screen.MatchDetail(matchKey),
+            matchRepository = matches,
+            eventRepository = events,
+            userMessages = UserMessageBus(),
+        )
+
+    /** Every state the screen would see, with Room emitting fetched rows after each fetch returns. */
+    private fun TestScope.statesWithUncachedRoom(matchKey: String): List<MatchDetailUiState> {
+        val matchRow = MutableStateFlow<Match?>(null)
+        val eventRow = MutableStateFlow<Event?>(null)
+        every { matches.observeMatch(any()) } returns matchRow
+        every { events.observeEvent(any()) } returns eventRow
+        // Background tasks don't count for advanceUntilIdle, so the late emissions go in this scope.
+        val scope: TestScope = this
+        val later = StandardTestDispatcher(testScheduler)
+        coEvery { matches.refreshMatch(any()) } coAnswers {
+            scope.launch(later) { matchRow.value = semifinal }
+        }
+        coEvery { events.refreshEvent(any()) } coAnswers {
+            scope.launch(later) { eventRow.value = doubleElimEvent }
+        }
+        val vm = viewModel(matchKey)
+        val states = mutableListOf<MatchDetailUiState>()
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
+            vm.uiState.collect { states += it }
+        }
+        advanceUntilIdle()
+        return states
     }
 
     private fun TestScope.state(matchKey: String): MatchDetailUiState {
-        val viewModel =
-            MatchDetailViewModel(
-                navKey = Screen.MatchDetail(matchKey),
-                matchRepository = matches,
-                eventRepository = events,
-                userMessages = UserMessageBus(),
-            )
+        val viewModel = viewModel(matchKey)
         backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
             viewModel.uiState.collect {}
         }
@@ -142,5 +181,61 @@ class MatchDetailViewModelTitleTest {
                 "https://www.thebluealliance.com/match/2025notreal_sf1m1",
                 state("2025notreal_sf1m1").shareUrl,
             )
+        }
+
+    @Test
+    fun `an uncached playoff match takes one title, for its event's playoff type`() =
+        runTest {
+            val titles =
+                statesWithUncachedRoom("2025notreal_sf1m1").mapNotNull { it.title }.distinct()
+            assertEquals(listOf("Match 1 (Round 1)"), titles)
+        }
+
+    @Test
+    fun `an uncached match is never a load error on its way in`() =
+        runTest {
+            assertFalse(statesWithUncachedRoom("2025notreal_sf1m1").any { it.loadFailed })
+        }
+
+    @Test
+    fun `a playoff match that failed to load has a blank title`() =
+        runTest {
+            every { matches.observeMatch(any()) } returns flowOf(null)
+            coEvery { matches.refreshMatch(any()) } throws IllegalStateException()
+            val state = state("2025notreal_sf1m1")
+            assertEquals(true, state.loadFailed)
+            assertNull(state.title)
+        }
+
+    @Test
+    fun `a match shares its link alone before it loads`() =
+        runTest { assertEquals("", state("2025notreal_qm12").shareTitle) }
+
+    @Test
+    fun `a loaded match shares its event and title`() =
+        runTest {
+            every { matches.observeMatch(any()) } returns flowOf(semifinal)
+            every { events.observeEvent(any()) } returns flowOf(doubleElimEvent)
+            assertEquals(
+                "2025 Not Real Regional · Match 1 (Round 1)",
+                state("2025notreal_sf1m1").shareTitle,
+            )
+        }
+
+    @Test
+    fun `a missing match can't be shared`() =
+        runTest {
+            every { matches.observeMatch(any()) } returns flowOf(null)
+            coEvery { matches.refreshMatch(any()) } throws
+                HttpException(Response.error<Any>(404, "".toResponseBody()))
+            assertFalse(state("2025notreal_sf1m1").canShare)
+        }
+
+    @Test
+    fun `a match that failed to load can still be shared`() =
+        runTest {
+            every { matches.observeMatch(any()) } returns flowOf(null)
+            coEvery { matches.refreshMatch(any()) } throws IllegalStateException()
+            assertEquals(true, state("2025notreal_sf1m1").canShare)
         }
 }

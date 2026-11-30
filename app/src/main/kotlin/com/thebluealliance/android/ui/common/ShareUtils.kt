@@ -10,7 +10,7 @@ fun Context.shareTbaUrl(
     val intent =
         Intent(Intent.ACTION_SEND).apply {
             type = "text/plain"
-            putExtra(Intent.EXTRA_TEXT, "$title\n$url")
+            putExtra(Intent.EXTRA_TEXT, if (title.isBlank()) url else "$title\n$url")
         }
     startActivity(Intent.createChooser(intent, null))
 }

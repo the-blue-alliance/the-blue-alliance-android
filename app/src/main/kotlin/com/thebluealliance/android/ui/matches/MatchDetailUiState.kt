@@ -35,10 +35,15 @@ data class MatchDetailUiState(
     /** Built from the key, so Share works before the match loads. */
     val shareUrl: String get() = "https://www.thebluealliance.com/match/$matchKey"
 
+    /** Blank until the match loads, so what Share sends doesn't depend on load timing. */
     val shareTitle: String
         get() {
+            if (match == null) return ""
             val eventLabel =
                 eventName?.takeIf { it.isNotBlank() }?.let { "$year $it$INFO_SEPARATOR" } ?: ""
-            return "$eventLabel${title ?: matchKey}"
+            return "$eventLabel${title.orEmpty()}"
         }
+
+    /** Hidden only once TBA says there is no such match, since its link would 404. */
+    val canShare: Boolean get() = !notFound
 }

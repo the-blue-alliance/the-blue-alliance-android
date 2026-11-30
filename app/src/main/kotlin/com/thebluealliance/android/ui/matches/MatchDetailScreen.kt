@@ -146,13 +146,22 @@ fun MatchDetailScreen(
     val paneChrome = LocalDetailPaneChrome.current
     // Esc deselects the match and closes the pane, like its Close button.
     EscapeHandler(enabled = paneChrome != null) { paneChrome?.onClose?.invoke() }
-    // Share and the title come from the key, so neither changes as a match opens or loads.
+    // The title and Share come from the key, so neither changes as a match opens or loads.
     val shareAction =
-        TopBarAction(
-            label = "Share",
-            icon = TbaIcons.Share,
-            onClick = { context.shareTbaUrl(title = uiState.shareTitle, url = uiState.shareUrl) },
-        )
+        if (!uiState.canShare) {
+            null
+        } else {
+            TopBarAction(
+                label = "Share",
+                icon = TbaIcons.Share,
+                onClick = {
+                    context.shareTbaUrl(
+                        title = uiState.shareTitle,
+                        url = uiState.shareUrl,
+                    )
+                },
+            )
+        }
     val title: @Composable () -> Unit = {
         TopBarTitle(
             text = uiState.title.orEmpty(),
@@ -181,7 +190,7 @@ fun MatchDetailScreen(
                     onRefresh = viewModel::refresh,
                     isRefreshing = isRefreshing,
                     title = title,
-                    secondaryActions = listOf(shareAction),
+                    secondaryActions = listOfNotNull(shareAction),
                     closeAction =
                         TopBarAction(
                             label = "Close match",
@@ -198,7 +207,7 @@ fun MatchDetailScreen(
                         TooltipIconButton("Back", TbaIcons.ArrowBack, onNavigateUp)
                     },
                     secondaryActions =
-                        listOf(
+                        listOfNotNull(
                             TopBarAction(
                                 label = "Search",
                                 icon = TbaIcons.Search,
