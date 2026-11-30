@@ -14,6 +14,7 @@ import com.google.firebase.messaging.FirebaseMessaging
 import com.thebluealliance.android.data.remote.ClientApi
 import com.thebluealliance.android.data.remote.dto.RegisterDeviceRequestDto
 import com.thebluealliance.android.data.repository.AuthRepository
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.tasks.await
 import java.util.concurrent.TimeUnit
 import javax.inject.Inject
@@ -54,6 +55,8 @@ class DeviceRegistrationManager
                 val lastRegistered = sharedPreferences.getString(PREF_REGISTERED_TOKEN, null)
                 if (token == lastRegistered) return
                 register(token)
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: Exception) {
                 Log.e(TAG, "Failed to get FCM token", e)
             }
@@ -68,6 +71,8 @@ class DeviceRegistrationManager
             try {
                 val token = FirebaseMessaging.getInstance().token.await()
                 register(token)
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: Exception) {
                 Log.e(TAG, "Registration failed after sign-in", e)
             }
@@ -85,6 +90,8 @@ class DeviceRegistrationManager
                         ),
                     )
                 }
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: Exception) {
                 Log.e(TAG, "Unregister failed", e)
             } finally {
@@ -103,6 +110,8 @@ class DeviceRegistrationManager
                 )
                 sharedPreferences.edit { putString(PREF_REGISTERED_TOKEN, token) }
                 Log.d(TAG, "Registered device with token ${token.take(10)}...")
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: Exception) {
                 Log.e(TAG, "Registration failed, scheduling retry", e)
                 enqueueRetry(token)

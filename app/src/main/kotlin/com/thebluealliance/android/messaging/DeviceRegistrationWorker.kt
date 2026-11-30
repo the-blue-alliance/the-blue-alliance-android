@@ -11,6 +11,7 @@ import com.thebluealliance.android.data.remote.ClientApi
 import com.thebluealliance.android.data.remote.dto.RegisterDeviceRequestDto
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedInject
+import kotlinx.coroutines.CancellationException
 
 @HiltWorker
 class DeviceRegistrationWorker
@@ -48,6 +49,8 @@ class DeviceRegistrationWorker
                 }
                 Log.d(TAG, "Registered device with token ${token.take(10)}...")
                 Result.success()
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: Exception) {
                 Log.e(TAG, "Registration failed, will retry", e)
                 Result.retry()
