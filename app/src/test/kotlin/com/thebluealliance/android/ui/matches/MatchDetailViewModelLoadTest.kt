@@ -16,6 +16,7 @@ import io.mockk.mockkStatic
 import io.mockk.unmockkStatic
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
@@ -145,5 +146,23 @@ class MatchDetailViewModelLoadTest {
                 coVerify(exactly = 2) { matches.refreshMatch("2025notreal_qm1") }
                 cancelAndIgnoreRemainingEvents()
             }
+        }
+
+    // The cache may answer after the refresh does.
+    @Test
+    fun `a failed refresh is not a load error before the cache answers`() =
+        runTest {
+            val cached = MutableSharedFlow<Match?>()
+            every { matches.observeMatch(any()) } returns cached
+            coEvery { matches.refreshMatch(any()) } throws UnknownHostException()
+            val viewModel = subscribedViewModel()
+            assertFalse(viewModel.uiState.value.loadFailed)
+            cached.emit(match)
+            assertEquals(
+                match.key,
+                viewModel.uiState.value.match
+                    ?.key,
+            )
+            assertFalse(viewModel.uiState.value.loadFailed)
         }
 }
