@@ -6,6 +6,7 @@ import com.thebluealliance.android.domain.model.MatchGroup
 import com.thebluealliance.android.domain.model.PlayoffType
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertInstanceOf
+import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Nested
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertInstanceOf
@@ -675,6 +676,32 @@ class MatchGroupExtensionTest {
             val match3 = createMatch(compLevel = CompLevel.FINAL, setNumber = 3)
             val result3 = match3.getGroup(PlayoffType.LEGACY_DOUBLE_ELIM_8_TEAM)
             assertInstanceOf<MatchGroup.DoubleEliminationRound.Unknown>(result3)
+        }
+    }
+
+    @Nested
+    inner class QualLabelFromKeyTests {
+        @Test
+        fun `matches the loaded match's label`() {
+            for (number in listOf(1, 42, 120)) {
+                val match = createMatch(compLevel = CompLevel.QUAL, matchNumber = number)
+                assertEquals(
+                    match.getFullLabel(PlayoffType.BRACKET_8_TEAM),
+                    qualLabelFromKey("2023test_qm$number"),
+                )
+            }
+        }
+
+        @Test
+        fun `is null for playoff keys`() {
+            for (key in listOf(
+                "2023test_ef1m1",
+                "2023test_qf2m1",
+                "2023test_sf1m3",
+                "2023test_f1m2",
+            )) {
+                assertNull(qualLabelFromKey(key))
+            }
         }
     }
 }
