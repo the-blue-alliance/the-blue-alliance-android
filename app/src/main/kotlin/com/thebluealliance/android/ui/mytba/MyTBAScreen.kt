@@ -39,11 +39,13 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -83,6 +85,7 @@ import com.thebluealliance.android.ui.components.withoutBottom
 import com.thebluealliance.android.ui.theme.TbaIcons
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.launch
+import kotlin.random.Random
 
 enum class MyTBATab(
     val readableName: String,
@@ -120,6 +123,15 @@ fun MyTBAScreen(
     val coroutineScope = rememberCoroutineScope()
     val favoritesListState = rememberLazyListState()
     val notificationsListState = rememberLazyListState()
+    // Which alliance color each team avatar sits on: picked anew whenever Favorites opens. The
+    // pager keeps an off-screen page composed, so re-pick once another tab has settled in view,
+    // where no tile is seen changing color.
+    var allianceSeed by remember { mutableIntStateOf(Random.nextInt()) }
+    LaunchedEffect(pagerState) {
+        snapshotFlow { pagerState.settledPage }.collect { page ->
+            if (page != MyTBATab.FAVORITES.ordinal) allianceSeed = Random.nextInt()
+        }
+    }
     LaunchedEffect(reselectFlow) {
         reselectFlow.collect {
             when (MyTBATab.entries[pagerState.currentPage]) {
@@ -296,6 +308,8 @@ fun MyTBAScreen(
                                 error = uiState.favoritesError,
                                 onRetry = { viewModel.refreshTab(MyTBATab.FAVORITES) },
                                 displayNames = uiState.displayNames,
+                                teamAvatars = uiState.teamAvatars,
+                                allianceSeed = allianceSeed,
                                 rowNavigation = rowNavigation,
                                 listState = favoritesListState,
                                 contentPadding = innerPadding.onlyBottom(),
@@ -357,6 +371,8 @@ private fun FavoritesTab(
     error: String?,
     onRetry: () -> Unit,
     displayNames: Map<String, String>,
+    teamAvatars: Map<String, String>,
+    allianceSeed: Int,
     rowNavigation: MyTbaRowNavigation,
     listState: LazyListState,
     contentPadding: PaddingValues,
@@ -385,6 +401,8 @@ private fun FavoritesTab(
                 FavoriteItem(
                     favorite = favorite,
                     displayName = displayNames[favorite.modelKey] ?: favorite.modelKey,
+                    avatar = teamAvatars[favorite.modelKey],
+                    redAlliance = isRedAlliance(allianceSeed, favorite.modelKey),
                     onClick = { rowNavigation.open(favorite.modelType, favorite.modelKey) },
                     canPinShortcuts = canPinShortcuts,
                     onAddShortcut = { onAddShortcut(favorite) },
@@ -421,6 +439,8 @@ private fun EmptyTabMessage(
 private fun FavoriteItem(
     favorite: Favorite,
     displayName: String,
+    avatar: String?,
+    redAlliance: Boolean,
     onClick: () -> Unit,
     canPinShortcuts: Boolean,
     onAddShortcut: () -> Unit,
@@ -433,6 +453,7 @@ private fun FavoriteItem(
         onClick = onClick,
         onRemove = onRemove,
         onAddShortcut = if (canPinShortcuts) onAddShortcut else null,
+        leading = { FavoriteTile(favorite, avatar, redAlliance) },
     )
 }
 
@@ -550,7 +571,8 @@ internal fun modelTypeClickLabel(modelType: Int): String? =
 
 /**
  * A myTBA entity link with its overflow menu; the shortcut item shows only when [onAddShortcut] is
- * set. A right-click anywhere on the row opens the same menu at the pointer.
+ * set, and [leading] sits before the title inside the link. A right-click anywhere on the row opens
+ * the same menu at the pointer.
  */
 @Composable
 private fun MyTbaEntityRow(
@@ -560,6 +582,7 @@ private fun MyTbaEntityRow(
     onClick: () -> Unit,
     onRemove: () -> Unit,
     onAddShortcut: (() -> Unit)? = null,
+    leading: (@Composable () -> Unit)? = null,
 ) {
     // One state for both menus, so opening either closes the other.
     var openMenu by remember { mutableStateOf(MyTbaRowMenu.None) }
@@ -578,7 +601,7 @@ private fun MyTbaEntityRow(
                     }.padding(end = 4.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Column(
+            Row(
                 modifier =
                     Modifier
                         .weight(1f)
@@ -587,17 +610,24 @@ private fun MyTbaEntityRow(
                         .handCursor()
                         .clickable(onClickLabel = onClickLabel, onClick = onClick)
                         .padding(start = 16.dp, top = 8.dp, bottom = 8.dp),
-                verticalArrangement = Arrangement.Center,
+                verticalAlignment = Alignment.CenterVertically,
             ) {
-                Text(
-                    text = title,
-                    style = MaterialTheme.typography.titleMedium,
-                )
-                Text(
-                    text = subtitle,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
+                if (leading != null) {
+                    leading()
+                    // Same gap as the account photo's, so the titles line up with the account name.
+                    Spacer(modifier = Modifier.width(16.dp))
+                }
+                Column {
+                    Text(
+                        text = title,
+                        style = MaterialTheme.typography.titleMedium,
+                    )
+                    Text(
+                        text = subtitle,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
             }
             Box(modifier = Modifier.padding(vertical = 8.dp)) {
                 IconButton(

@@ -8,8 +8,10 @@ import com.thebluealliance.android.data.repository.EventRepository
 import com.thebluealliance.android.data.repository.MatchRepository
 import com.thebluealliance.android.data.repository.MyTBARepository
 import com.thebluealliance.android.data.repository.MyTBAServerException
+import com.thebluealliance.android.data.repository.SeasonRepository
 import com.thebluealliance.android.data.repository.TeamRepository
 import com.thebluealliance.android.domain.model.Favorite
+import com.thebluealliance.android.domain.model.Media
 import com.thebluealliance.android.domain.model.ModelType
 import com.thebluealliance.android.domain.model.Subscription
 import com.thebluealliance.android.messaging.DeviceRegistrationManager
@@ -55,11 +57,16 @@ class MyTBAViewModelTest {
     private val shortcutManager: TBAShortcutManager =
         mockk { every { canPinShortcuts() } returns false }
     private val teamRepository: TeamRepository =
-        mockk { every { observeTeams(any()) } returns flowOf(emptyList()) }
+        mockk {
+            every { observeTeams(any()) } returns flowOf(emptyList())
+            every { observeTeamMedia(any(), any()) } returns flowOf(emptyList())
+            coEvery { refreshTeamMedia(any(), any()) } returns Unit
+        }
     private val eventRepository: EventRepository =
         mockk { every { observeEvents(any()) } returns flowOf(emptyList()) }
     private val matchRepository: MatchRepository =
         mockk { every { observeMatches(any()) } returns flowOf(emptyList()) }
+    private val seasons: SeasonRepository = mockk { coEvery { defaultSeason() } returns 2026 }
 
     @BeforeEach
     fun setUp() {
@@ -84,8 +91,56 @@ class MyTBAViewModelTest {
             teamRepository,
             eventRepository,
             matchRepository,
+            seasons,
             bus,
         )
+
+    private fun avatar(
+        teamKey: String,
+        year: Int,
+        image: String,
+    ) = Media(teamKey, "avatar", "avatar_${year}_$teamKey", year, false, null, image)
+
+    @Test
+    fun `favorited teams show this season's avatar, else last season's`() =
+        runTest {
+            every { myTBARepository.observeFavorites() } returns
+                flowOf(
+                    listOf("frc254", "frc1678", "frc118").map { Favorite(it, ModelType.TEAM) } +
+                        Favorite("2026casj", ModelType.EVENT),
+                )
+            coEvery { myTBARepository.refreshFavorites() } returns Unit
+            coEvery { myTBARepository.refreshSubscriptions() } returns Unit
+            every { teamRepository.observeTeamMedia("frc254", 2026) } returns
+                flowOf(listOf(avatar("frc254", 2026, "poofs-2026")))
+            every { teamRepository.observeTeamMedia("frc254", 2025) } returns
+                flowOf(listOf(avatar("frc254", 2025, "poofs-2025")))
+            every { teamRepository.observeTeamMedia("frc1678", 2025) } returns
+                flowOf(listOf(avatar("frc1678", 2025, "citrus-2025")))
+
+            val state = viewModel().uiState.first { it.teamAvatars.isNotEmpty() }
+
+            assertEquals(
+                mapOf("frc254" to "poofs-2026", "frc1678" to "citrus-2025"),
+                state.teamAvatars,
+            )
+        }
+
+    @Test
+    fun `only favorited teams without this season's avatar fetch their media`() =
+        runTest {
+            every { myTBARepository.observeFavorites() } returns
+                flowOf(listOf("frc254", "frc118").map { Favorite(it, ModelType.TEAM) })
+            coEvery { myTBARepository.refreshFavorites() } returns Unit
+            coEvery { myTBARepository.refreshSubscriptions() } returns Unit
+            every { teamRepository.observeTeamMedia("frc254", 2026) } returns
+                flowOf(listOf(avatar("frc254", 2026, "poofs-2026")))
+
+            viewModel().uiState.first { it.teamAvatars.isNotEmpty() }
+
+            coVerify(exactly = 1) { teamRepository.refreshTeamMedia("frc118", 2026) }
+            coVerify(exactly = 0) { teamRepository.refreshTeamMedia("frc254", any()) }
+        }
 
     @Test
     fun `failed fetches with nothing cached show errors, not empty lists`() =
