@@ -3,9 +3,9 @@ package com.thebluealliance.android.ui.more
 import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.thebluealliance.android.core.network.isGitHubRateLimit
 import com.thebluealliance.android.data.remote.GitHubApi
 import com.thebluealliance.android.data.remote.dto.GitHubContributorDto
-import com.thebluealliance.android.data.remote.isGitHubRateLimit
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
