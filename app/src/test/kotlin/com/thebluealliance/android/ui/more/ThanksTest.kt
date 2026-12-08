@@ -91,6 +91,13 @@ class ThanksTest {
     }
 
     @Test
+    fun `a 403 with retry-after (a secondary limit) says the IP hit GitHub's rate limit`() {
+        answerWith { MockResponse(code = 403, headers = headersOf("retry-after", "60")) }
+
+        assertEquals(ThanksUiState.Error(ThanksViewModel.RATE_LIMITED_MESSAGE), settledState())
+    }
+
+    @Test
     fun `a 403 that isn't rate limiting gets the general message`() {
         answerWith { MockResponse(code = 403, headers = headersOf("x-ratelimit-remaining", "12")) }
 
@@ -100,12 +107,20 @@ class ThanksTest {
     @Test
     fun `a rate-limited load shows the list saved from the last good load`() {
         val requests = AtomicInteger()
-        // Like GitHub: cacheable with an ETag, then refused, revalidation included.
+        // Like GitHub: cacheable, with an ETag and Vary; then refused, revalidation included.
         answerWith {
             if (requests.getAndIncrement() == 0) {
                 MockResponse(
                     code = 200,
-                    headers = headersOf("Cache-Control", "public, max-age=0", "ETag", "\"v1\""),
+                    headers =
+                        headersOf(
+                            "Cache-Control",
+                            "public, max-age=0",
+                            "ETag",
+                            "\"v1\"",
+                            "Vary",
+                            "Accept, Accept-Encoding, X-Requested-With",
+                        ),
                     body = CONTRIBUTORS_JSON,
                 )
             } else {
