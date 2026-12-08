@@ -69,4 +69,5 @@
     <string name="error_contributors_timeout">GitHub took too long to respond. Try again in a moment.</string>
     <string name="error_contributors_network">Network trouble loading contributors. Check your connection and try again.</string>
     <string name="error_contributors_generic">Couldn\'t load contributors right now. Try again.</string>
+    <string name="error_contributors_rate_limited">This IP has hit its GitHub rate limit, please try again later.</string>
 </resources>
