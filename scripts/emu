@@ -26,6 +26,10 @@ Subcommands:
   launch <package/activity>  Force-stop + start activity
   swipe <left|right>         Swipe home screen page
   swipe-xy <x1> <y1> <x2> <y2> [ms]  Swipe between coordinates
+  drag-hold <x1> <y1> <x2> <y2> --shot PATH [--at F ...] [--cancel]
+                             Drag with the finger held down and screenshot mid-gesture:
+                             a pager between pages, or (from x=0) a back gesture
+                             mid-preview; --cancel calls a back gesture off
   long-press <text> | <x> <y> [ms]
                              Long press an element or coordinate (default 2000ms)
   top                        Print the resumed (foreground) activity and its task
@@ -1240,6 +1244,58 @@ def cmd_swipe_xy(args):
     print(f"Swiped ({args.x1},{args.y1}) → ({args.x2},{args.y2}) in {duration}ms")
 
 
+def drag_hold_shots(path, fractions):
+    """Where each held frame goes: PATH for one frame, else PATH with -<percent> before its extension."""
+    if len(fractions) == 1:
+        return [path]
+    stem, ext = os.path.splitext(path)
+    return [f"{stem}-{round(f * 100)}{ext or '.png'}" for f in fractions]
+
+
+def drag_hold_plan(x1, y1, x2, y2, steps, fractions):
+    """Segments of (x, y) moves, one per frame: each ends at that frame's fraction of the path.
+
+    Moves fall on every 1/steps of the path plus each fraction, so a frame lands exactly where
+    asked, and no single move is longer than a step.
+    """
+    stops = sorted({round(i / steps, 6) for i in range(1, steps + 1)} | set(fractions))
+    segments, current = [], []
+    for f in stops:
+        current.append((round(x1 + (x2 - x1) * f), round(y1 + (y2 - y1) * f)))
+        if f in fractions:
+            segments.append(current)
+            current = []
+    return segments
+
+
+def cmd_drag_hold(args):
+    # `input swipe` lifts as soon as it arrives, so a screenshot only ever sees the settled
+    # result. Here the finger stays down while each frame is captured: a pager stays
+    # part-way between pages, a back gesture's predictive animation stays mid-progress.
+    # Rounded so a fraction like 0.3 and the step 3/10 count as one stop.
+    fractions = sorted({round(f, 6) for f in (args.at or [1.0])})
+    if not all(0 < f <= 1 for f in fractions):
+        die("drag-hold: --at fractions must be greater than 0 and at most 1")
+    if args.steps < 1:
+        die("drag-hold: --steps must be at least 1")
+    shots = drag_hold_shots(args.shot, fractions)
+    segments = drag_hold_plan(args.x1, args.y1, args.x2, args.y2, args.steps, fractions)
+    last = (args.x1, args.y1)
+    adb_check("shell", f"input motionevent DOWN {args.x1} {args.y1}")
+    try:
+        for moves, shot in zip(segments, shots):
+            adb_check("shell", "; ".join(f"input motionevent MOVE {x} {y}" for x, y in moves))
+            last = moves[-1]
+            time.sleep(args.settle)
+            capture_screenshot(shot)
+    finally:
+        # Always lift, even after a failed capture, or the device keeps a finger down.
+        action = "CANCEL" if args.cancel else "UP"
+        adb("shell", f"input motionevent {action} {last[0]} {last[1]}")
+    print(f"Dragged ({args.x1},{args.y1}) → ({args.x2},{args.y2}), "
+          f"{'cancelled' if args.cancel else 'released'} after {len(shots)} held frame(s)")
+
+
 def cmd_long_press(args):
     # `long-press X Y [ms]` (as before) or `long-press TEXT [ms]`. As with hover, a number
     # is an x coordinate only when a y follows it; alone, it's searched as text.
@@ -1440,6 +1496,26 @@ def main():
     p.add_argument("y2", type=int)
     p.add_argument("ms", type=int, nargs="?", default=200, help="Duration in ms (default 200)")
 
+    p = sub.add_parser("drag-hold", help="Drag and screenshot while the finger is still down",
+                       usage="emu drag-hold X1 Y1 X2 Y2 --shot PATH [--at F ...] [--steps N] "
+                             "[--settle S] [--cancel]")
+    for name in ("x1", "y1", "x2", "y2"):
+        p.add_argument(name, type=int)
+    p.add_argument("--shot", metavar="PATH", required=True,
+                   help="Screenshot path; with several --at fractions, each frame is saved as "
+                        "PATH-<percent>.png (e.g. a-25.png, a-50.png)")
+    p.add_argument("--at", type=float, nargs="+", metavar="F",
+                   help="Fractions of the path (0 < F <= 1) at which to hold and capture "
+                        "(default 1: only at the end). The finger lifts where the last frame is.")
+    p.add_argument("--steps", type=int, default=10,
+                   help="Moves along the whole path (default 10); keep each past the touch slop")
+    p.add_argument("--settle", type=float, default=0.5,
+                   help="Seconds to hold still before each capture (default 0.5)")
+    p.add_argument("--cancel", action="store_true",
+                   help="End with CANCEL instead of UP, so a system back gesture is called off "
+                        "rather than going back. An app's own drag may still settle as if "
+                        "released: a Compose pager snaps to the nearest page.")
+
     p = sub.add_parser("long-press", help="Long press an element (by text/desc) or coordinates",
                        usage="emu long-press (TEXT | X Y) [MS]")
     p.add_argument("target", help="Substring to match (must be unique), or an x coordinate")
@@ -1479,6 +1555,7 @@ def main():
         "launch": cmd_launch,
         "swipe": cmd_swipe,
         "swipe-xy": cmd_swipe_xy,
+        "drag-hold": cmd_drag_hold,
         "long-press": cmd_long_press,
         "top": cmd_top,
         "qs": cmd_qs,
