@@ -45,7 +45,7 @@ turbine = "1.2.1"
 mockk = "1.14.12"
 play-publisher = "4.1.2"
 lifecycle-process = "2.11.1"
-ktlint-gradle = "14.2.0"
+ktlint-gradle = "15.0.0"
 
 # Baseline Profiles (benchmark covers both the Gradle plugin and macrobenchmark)
 benchmark = "1.5.0"
