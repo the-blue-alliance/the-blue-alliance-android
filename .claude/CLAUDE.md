@@ -56,6 +56,8 @@ scripts/emu back                                 # press BACK key
 scripts/emu list                                 # dump full UI hierarchy as readable tree
 scripts/emu logcat --tag <tag> --grep <pattern> -n <count>  # filtered logcat
 scripts/emu launch <package/activity>            # force-stop and start activity
+scripts/emu drag-hold <x1> <y1> <x2> <y2> --shot <path> [--at 0.25 0.5 ...] [--cancel]
+                                                 # screenshot with the finger still down
 ```
 
 Use `find` before `tap` to verify unique matching; use `list` to explore the UI hierarchy.
@@ -80,6 +82,12 @@ magenta over a dimmed "after", with the % of pixels changed under it), so don't 
 upload diff images by hand. Capture before and after from the same screen state at the
 same size; the script refuses a size mismatch. Use `--shot` only for states with no
 "before". Needs python3 + Pillow; `--no-diff` drops the column.
+
+If the change touches anything that moves (tab swipes, back gestures, sheets or bands
+behind content), add rows for frames taken mid-gesture, since a screen at rest can look
+identical while the motion is broken. `scripts/emu drag-hold` holds the finger down
+while it captures, e.g. `--at 0.15 0.5 0.9` for a swipe filmstrip. Start at x=0 for a
+predictive back preview; `--cancel` calls the back off.
 
 Omit `--pr` to just print the markdown. Re-runs cleanly replace the
 `<!-- screenshots:start/end -->` block. Works on fork PRs too (run as a maintainer).

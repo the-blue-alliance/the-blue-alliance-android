@@ -64,6 +64,9 @@ Mouse and keyboard (`scripts/emu -h` for every flag):
   `mouse cursor` (prints the icon: `HAND`, `TEXT`, `ARROW`), `mouse stop`. The device starts on first
   use. `hover` and `mouse` release each other.
 - `emu key tab`, `emu key ctrl+f`, `emu key shift+tab esc`, `emu key meta+slash`.
+- `emu drag-hold x1 y1 x2 y2 --at 0.25 0.5 --shot a.png` screenshots with the finger still down
+  (a-25.png, a-50.png): a pager between tabs, or from x=0 a predictive back preview. `--cancel`
+  calls a back gesture off instead of going back.
 - Coordinates are screenshot pixels, including under a `wm size` override.
 
 ### Getting to a screen fast
