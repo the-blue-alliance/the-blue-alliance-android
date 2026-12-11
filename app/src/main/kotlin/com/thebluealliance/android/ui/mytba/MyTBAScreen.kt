@@ -287,7 +287,11 @@ fun MyTBAScreen(
                 TouchPullToRefreshBox(
                     isRefreshing = isRefreshing,
                     onRefresh = { viewModel.refreshTab(MyTBATab.entries[page]) },
-                    modifier = Modifier.fillMaxSize().pagerPageFocus(pagerState, page),
+                    modifier =
+                        Modifier
+                            .fillMaxSize()
+                            .pageBackground()
+                            .pagerPageFocus(pagerState, page),
                 ) {
                     when (MyTBATab.entries[page]) {
                         MyTBATab.FAVORITES ->

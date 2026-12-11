@@ -305,13 +305,12 @@ fun EventDetailScreen(
             modifier =
                 Modifier
                     .fillMaxSize()
-                    .padding(top = innerPadding.calculateTopPadding())
-                    .pageBackground(),
+                    .padding(top = innerPadding.calculateTopPadding()),
         ) { page ->
             TouchPullToRefreshBox(
                 isRefreshing = isRefreshing && uiState.event != null,
                 onRefresh = { viewModel.refreshTab(EventDetailTab.entries[page]) },
-                modifier = Modifier.fillMaxSize().pagerPageFocus(pagerState, page),
+                modifier = Modifier.fillMaxSize().pageBackground().pagerPageFocus(pagerState, page),
             ) {
                 val tab = EventDetailTab.entries[page]
                 if (uiState.loadFailed(tab)) {
