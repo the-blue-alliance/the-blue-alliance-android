@@ -3,7 +3,7 @@ agp = "9.5.3"
 kotlin = "2.5.0"
 ksp = "2.3.15"
 
-compose-bom = "2026.11.01"
+compose-bom = "2026.12.00"
 activity = "1.13.0"
 navigation3-runtime = "1.2.2"
 navigation3-ui = "1.2.2"
