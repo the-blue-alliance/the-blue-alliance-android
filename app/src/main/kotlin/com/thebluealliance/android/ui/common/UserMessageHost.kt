@@ -45,12 +45,19 @@ import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.thebluealliance.android.ui.components.TooltipIconButton
 import com.thebluealliance.android.ui.components.focusRegion
 import com.thebluealliance.android.ui.components.handCursor
 import com.thebluealliance.android.ui.theme.TbaIcons
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.emptyFlow
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.map
 
 /**
  * The state of the window's [UserMessageHost]: the snackbar showing, and how much of the bottom of
@@ -105,8 +112,9 @@ fun UserMessageHost(
     val context = LocalContext.current
     val bus = remember(context) { context.userMessageBus() }
     val hostState = state.hostState
-    LaunchedEffect(bus) {
-        bus.messages.showLatest { message ->
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
+    LaunchedEffect(bus, lifecycle) {
+        bus.messages.whileStarted(lifecycle).showLatest { message ->
             val action = message.action
             val result =
                 hostState.showSnackbar(
@@ -256,3 +264,16 @@ private fun exitFocus(
  * showSnackbar dismisses its snackbar, so a burst of taps doesn't queue up minutes of messages.
  */
 internal suspend fun <T> Flow<T>.showLatest(show: suspend (T) -> Unit) = collectLatest(show)
+
+/**
+ * This flow, collected only while [lifecycle] is at least STARTED. Every window's host reads the
+ * one bus, which hands each message to a single reader, so a stopped window (a second copy of the
+ * app behind the one on screen, or the app in the background) leaves messages for one the user
+ * can see. A snackbar already showing stays up.
+ */
+@OptIn(ExperimentalCoroutinesApi::class)
+internal fun <T> Flow<T>.whileStarted(lifecycle: Lifecycle): Flow<T> =
+    lifecycle.currentStateFlow
+        .map { it.isAtLeast(Lifecycle.State.STARTED) }
+        .distinctUntilChanged()
+        .flatMapLatest { started -> if (started) this else emptyFlow() }
