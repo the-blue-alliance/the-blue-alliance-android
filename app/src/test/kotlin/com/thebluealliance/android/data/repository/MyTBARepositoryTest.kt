@@ -17,11 +17,15 @@ import com.thebluealliance.android.domain.model.ModelType
 import com.thebluealliance.android.messaging.DeviceRegistrationManager
 import io.mockk.coEvery
 import io.mockk.coVerify
+import io.mockk.coVerifyOrder
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.mockkStatic
 import io.mockk.slot
 import io.mockk.unmockkStatic
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -105,18 +109,36 @@ class MyTBARepositoryTest {
         }
 
     @Test
-    fun `addFavorite throws on server error and skips local write`() =
+    fun `addFavorite shows the favorite before the server answers`() =
+        runTest {
+            val serverAnswer = CompletableDeferred<BaseResponseDto>()
+            coEvery { clientApi.updateModelPreferences(any()) } coAnswers { serverAnswer.await() }
+
+            val add = launch { repo.addFavorite("frc254", ModelType.TEAM) }
+            runCurrent()
+
+            coVerify(exactly = 1) { favoriteDao.insertAll(any()) }
+            serverAnswer.complete(BaseResponseDto(code = 0))
+            add.join()
+            coVerify(exactly = 0) { favoriteDao.delete(any(), any()) }
+        }
+
+    @Test
+    fun `addFavorite throws on server error and undoes the local write`() =
         runTest {
             coEvery { clientApi.updateModelPreferences(any()) } returns
                 BaseResponseDto(code = 500, message = "Internal error")
 
             assertThrowsServerError(500) { repo.addFavorite("frc254", ModelType.TEAM) }
 
-            coVerify(exactly = 0) { favoriteDao.insertAll(any()) }
+            coVerifyOrder {
+                favoriteDao.insertAll(any())
+                favoriteDao.delete("frc254", ModelType.TEAM)
+            }
         }
 
     @Test
-    fun `addFavorite on auth failure attempts refresh and throws without local write`() =
+    fun `addFavorite on auth failure attempts refresh, throws and undoes the local write`() =
         runTest {
             coEvery { clientApi.updateModelPreferences(any()) } returns
                 BaseResponseDto(code = 401, message = "Unauthorized")
@@ -126,7 +148,10 @@ class MyTBARepositoryTest {
             assertThrowsServerError(401) { repo.addFavorite("frc254", ModelType.TEAM) }
 
             coVerify(exactly = 1) { clientApi.listFavorites(any()) }
-            coVerify(exactly = 0) { favoriteDao.insertAll(any()) }
+            coVerifyOrder {
+                favoriteDao.insertAll(any())
+                favoriteDao.delete("frc254", ModelType.TEAM)
+            }
         }
 
     @Test
@@ -186,7 +211,7 @@ class MyTBARepositoryTest {
         }
 
     @Test
-    fun `addFavorite sends nothing when current subscriptions can't be loaded`() =
+    fun `addFavorite sends nothing and undoes the local write when subscriptions can't load`() =
         runTest {
             coEvery { clientApi.listSubscriptions(any()) } returns
                 SubscriptionCollectionDto(code = 500, message = "Internal error")
@@ -196,11 +221,11 @@ class MyTBARepositoryTest {
             assertThrowsServerError(500) { repo.addFavorite("frc254", ModelType.TEAM) }
 
             coVerify(exactly = 0) { clientApi.updateModelPreferences(any()) }
-            coVerify(exactly = 0) { favoriteDao.insertAll(any()) }
+            coVerify(exactly = 1) { favoriteDao.delete("frc254", ModelType.TEAM) }
         }
 
     @Test
-    fun `removeFavorite sends nothing when current subscriptions can't be loaded`() =
+    fun `removeFavorite sends nothing and restores the local row when subscriptions can't load`() =
         runTest {
             coEvery { clientApi.listSubscriptions(any()) } returns
                 SubscriptionCollectionDto(code = 401, message = "Unauthorized")
@@ -209,7 +234,7 @@ class MyTBARepositoryTest {
             assertThrowsServerError(401) { repo.removeFavorite("frc254", ModelType.TEAM) }
 
             coVerify(exactly = 0) { clientApi.updateModelPreferences(any()) }
-            coVerify(exactly = 0) { favoriteDao.delete(any(), any()) }
+            coVerify(exactly = 1) { favoriteDao.insertAll(any()) }
         }
 
     @Test
@@ -258,14 +283,20 @@ class MyTBARepositoryTest {
         }
 
     @Test
-    fun `removeFavorite throws on server error and keeps local row`() =
+    fun `removeFavorite throws on server error and puts the local row back`() =
         runTest {
             coEvery { clientApi.updateModelPreferences(any()) } returns
                 BaseResponseDto(code = 500, message = "Internal error")
+            val restoredSlot = slot<List<FavoriteEntity>>()
+            coEvery { favoriteDao.insertAll(capture(restoredSlot)) } returns Unit
 
             assertThrowsServerError(500) { repo.removeFavorite("2026nhgrs", ModelType.EVENT) }
 
-            coVerify(exactly = 0) { favoriteDao.delete(any(), any()) }
+            coVerifyOrder {
+                favoriteDao.delete("2026nhgrs", ModelType.EVENT)
+                favoriteDao.insertAll(any())
+            }
+            assertEquals("2026nhgrs", restoredSlot.captured.single().modelKey)
         }
 
     @Test
