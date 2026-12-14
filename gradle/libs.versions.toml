@@ -36,6 +36,10 @@ work = "2.12.0"
 glance = "1.3.0-alpha02"
 wear-compose = "1.7.0"
 wear-complications = "1.3.0"
+# Wear OS 7 widget. Still alpha, and its RemoteCompose APIs are restricted (see wear/.../widget/).
+glance-wear = "1.0.0-alpha24"
+compose-remote = "1.0.0-alpha25"
+wear-compose-remote = "1.0.0-alpha17"
 core-splashscreen = "1.2.0"
 tv-material = "1.1.0"
 desugar-jdk-libs = "2.1.5"
@@ -142,6 +146,10 @@ glance-appwidget-preview = { group = "androidx.glance", name = "glance-appwidget
 wear-compose-material3 = { group = "androidx.wear.compose", name = "compose-material3", version.ref = "wear-compose" }
 wear-compose-foundation = { group = "androidx.wear.compose", name = "compose-foundation", version.ref = "wear-compose" }
 wear-complications-data-source-ktx = { group = "androidx.wear.watchface", name = "watchface-complications-data-source-ktx", version.ref = "wear-complications" }
+glance-wear = { group = "androidx.glance.wear", name = "wear", version.ref = "glance-wear" }
+glance-wear-core = { group = "androidx.glance.wear", name = "wear-core", version.ref = "glance-wear" }
+compose-remote-creation-compose = { group = "androidx.compose.remote", name = "remote-creation-compose", version.ref = "compose-remote" }
+wear-compose-remote-material3 = { group = "androidx.wear.compose.remote", name = "remote-material3", version.ref = "wear-compose-remote" }
 core-splashscreen = { group = "androidx.core", name = "core-splashscreen", version.ref = "core-splashscreen" }
 
 # Android TV
