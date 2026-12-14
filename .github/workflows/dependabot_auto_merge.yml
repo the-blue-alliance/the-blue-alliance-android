@@ -1,17 +1,34 @@
 name: Dependabot Pull Request Auto Merge
 
-on: pull_request_target
+# `pull_request`, not `pull_request_target`: since 2026-12-02 GitHub blocks `pull_request_target`
+# on public repositories by default (https://gh.io/securely-using-pull_request_target).
+#
+# Runs that Dependabot triggers on `pull_request` start with a read-only GITHUB_TOKEN, which the
+# job's `permissions` raise, and can read only Dependabot secrets: MERGE_BOT_APP_ID and
+# MERGE_BOT_PRIVATE_KEY live under Settings → Secrets and variables → Dependabot.
+on: pull_request
 
 permissions:
-  contents: write
-  pull-requests: write
+  contents: read
 
 jobs:
   automerge:
     name: Automerge Dependabot PRs
     runs-on: ubuntu-latest
-    # The PR's author, not whoever triggered this run. fetch-metadata also refuses non-Dependabot PRs.
-    if: ${{ github.event.pull_request.user.login == 'dependabot[bot]' }}
+    permissions:
+      contents: read
+      pull-requests: write
+    # Dependabot must have opened the PR and triggered this run (github.actor alone is only the
+    # latest triggerer), from a branch in this repo.
+    #
+    # On `pull_request` the job runs the PR's own copy of this workflow and of the actions it
+    # uses, so it skips GitHub Actions bumps: those change that code, and get a human review
+    # before anything runs with the merge bot key.
+    if: >-
+      github.event.pull_request.user.login == 'dependabot[bot]' &&
+      github.actor == 'dependabot[bot]' &&
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      !startsWith(github.head_ref, 'dependabot/github_actions/')
     steps:
       - name: Dependabot metadata
         id: dependabot-metadata
@@ -23,8 +40,8 @@ jobs:
         if: steps.dependabot-metadata.outputs.update-type != 'version-update:semver-major'
         run: gh pr review --approve "$PR_URL"
         env:
-          PR_URL: ${{github.event.pull_request.html_url}}
-          GH_TOKEN: ${{secrets.GITHUB_TOKEN}}
+          PR_URL: ${{ github.event.pull_request.html_url }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       - name: Generate merge bot token
         id: generate_token
         if: steps.dependabot-metadata.outputs.update-type != 'version-update:semver-major'

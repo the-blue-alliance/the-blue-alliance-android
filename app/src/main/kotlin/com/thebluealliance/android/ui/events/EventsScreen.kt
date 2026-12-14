@@ -375,6 +375,12 @@ private fun EventsList(
     }
 }
 
+/**
+ * Where the first chip starts: the app bar's 16dp start inset, which the list's text shares.
+ * Beside the navigation rail that puts it under the title; on phones, under the lamp.
+ */
+private val ChipRowStartInset = 16.dp
+
 @Composable
 private fun WeekFilterChips(
     weekLabels: List<String>,
@@ -453,7 +459,11 @@ private fun WeekFilterChips(
                             modifier = Modifier.size(18.dp),
                         )
                     },
-                    modifier = Modifier.handCursor().padding(start = 12.dp, bottom = 4.dp),
+                    modifier =
+                        Modifier.handCursor().padding(
+                            start = ChipRowStartInset,
+                            bottom = 4.dp,
+                        ),
                     colors = weekChipColors,
                     elevation = null,
                     border = weekChipBorder,
@@ -510,7 +520,8 @@ private fun WeekFilterChips(
                             ),
                     contentPadding =
                         PaddingValues(
-                            start = 8.dp,
+                            // After the star, the divider already spaces the first chip.
+                            start = if (hasFavorites) 8.dp else ChipRowStartInset,
                             end = 12.dp,
                             bottom = 4.dp,
                         ),
