@@ -6,26 +6,24 @@ import com.thebluealliance.android.data.local.dao.DistrictRankingDao
 import com.thebluealliance.android.data.remote.TbaApi
 import com.thebluealliance.android.data.remote.dto.DistrictDto
 import io.mockk.coEvery
-import io.mockk.every
 import io.mockk.mockk
 import kotlinx.coroutines.test.runTest
+import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
 
 class DistrictRepositoryTest {
     private val api: TbaApi = mockk()
-    private val db: TBADatabase =
-        mockk(relaxed = true) {
-            val executor =
-                java.util.concurrent.Executors
-                    .newSingleThreadExecutor()
-            every { queryExecutor } returns executor
-            every { transactionExecutor } returns executor
-        }
+    private val db: TBADatabase = mockDatabaseWithInlineTransactions()
     private val districtDao: DistrictDao = mockk(relaxUnitFun = true)
     private val districtRankingDao: DistrictRankingDao = mockk(relaxUnitFun = true)
 
     private val repo = DistrictRepository(api, db, districtDao, districtRankingDao)
+
+    @AfterEach
+    fun tearDown() {
+        unmockInlineTransactions()
+    }
 
     @Test
     fun `getDistrictHistory returns years sorted descending`() =

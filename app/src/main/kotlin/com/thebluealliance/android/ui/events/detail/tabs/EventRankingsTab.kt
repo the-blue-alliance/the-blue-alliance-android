@@ -84,14 +84,16 @@ private const val SECONDARY_COLUMN = 4
 private const val WIDEST_TEAM_NUMBER = "88888"
 
 enum class RankingSortColumn {
+    RANK,
     TEAM,
     PRIMARY,
     SECONDARY,
 }
 
+/** Sorted by official rank until a header is tapped. */
 internal data class RankingSortState(
-    val column: RankingSortColumn = RankingSortColumn.PRIMARY,
-    val ascending: Boolean = false,
+    val column: RankingSortColumn = RankingSortColumn.RANK,
+    val ascending: Boolean = true,
 )
 
 private val RankingSortStateSaver =
@@ -140,7 +142,7 @@ internal fun nextRankingSortState(
     }
     val ascending =
         when (selectedColumn) {
-            RankingSortColumn.TEAM -> true
+            RankingSortColumn.RANK, RankingSortColumn.TEAM -> true
             RankingSortColumn.PRIMARY, RankingSortColumn.SECONDARY -> false
         }
     return RankingSortState(column = selectedColumn, ascending = ascending)
@@ -153,6 +155,7 @@ internal fun sortRankings(
     rankings.sortedWith { a, b ->
         val result =
             when (sortState.column) {
+                RankingSortColumn.RANK -> a.rank.compareTo(b.rank)
                 RankingSortColumn.TEAM -> {
                     val teamA = a.teamKey.teamNumber.toIntOrNull() ?: 0
                     val teamB = b.teamKey.teamNumber.toIntOrNull() ?: 0
@@ -360,7 +363,10 @@ private fun rankingColumnMinWidths(
         fun caret(column: RankingSortColumn) = if (sortColumn == column) TableIconWidth else 0.dp
 
         listOf(
-            maxOf(widths.widestWord("Rank", headerStyle), rankValues) + gutters,
+            maxOf(
+                widths.widestWord("Rank", headerStyle) + caret(RankingSortColumn.RANK),
+                rankValues,
+            ) + gutters,
             maxOf(
                 widths.widestWord("Team", headerStyle) + caret(RankingSortColumn.TEAM),
                 widths.widestWord(WIDEST_TEAM_NUMBER, teamStyle),
@@ -406,12 +412,12 @@ private fun TableScope.RankingHeaderRow(
     TableHeaderBand(
         verticalPadding = 6.dp,
         frozen = {
-            TableHeaderLabel(
+            SortableHeaderCell(
                 text = "Rank",
-                modifier =
-                    Modifier
-                        .tableColumn(this, 0)
-                        .padding(horizontal = TableColumnGutter),
+                sorted = sortState.column == RankingSortColumn.RANK,
+                ascending = sortState.ascending,
+                onClick = { onSortSelected(RankingSortColumn.RANK) },
+                modifier = Modifier.tableColumn(this, 0),
             )
             SortableHeaderCell(
                 text = "Team",

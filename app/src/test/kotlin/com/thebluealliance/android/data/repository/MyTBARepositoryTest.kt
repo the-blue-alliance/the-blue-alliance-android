@@ -31,14 +31,7 @@ import org.junit.jupiter.api.Test
 
 class MyTBARepositoryTest {
     private val clientApi: ClientApi = mockk()
-    private val db: TBADatabase =
-        mockk(relaxed = true) {
-            val executor =
-                java.util.concurrent.Executors
-                    .newSingleThreadExecutor()
-            every { queryExecutor } returns executor
-            every { transactionExecutor } returns executor
-        }
+    private val db: TBADatabase = mockDatabaseWithInlineTransactions()
     private val favoriteDao: FavoriteDao = mockk(relaxUnitFun = true)
     private val subscriptionDao: SubscriptionDao = mockk(relaxUnitFun = true)
     private val deviceRegistrationManager: DeviceRegistrationManager =
@@ -64,6 +57,7 @@ class MyTBARepositoryTest {
     @AfterEach
     fun tearDown() {
         unmockkStatic(Log::class)
+        unmockInlineTransactions()
     }
 
     private suspend fun assertThrowsServerError(
