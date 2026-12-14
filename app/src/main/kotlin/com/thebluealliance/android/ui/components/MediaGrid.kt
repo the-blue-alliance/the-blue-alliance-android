@@ -14,10 +14,10 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.lazy.grid.GridCells
-import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
-import androidx.compose.foundation.lazy.grid.itemsIndexed
-import androidx.compose.foundation.lazy.grid.rememberLazyGridState
+import androidx.compose.foundation.lazy.staggeredgrid.LazyVerticalStaggeredGrid
+import androidx.compose.foundation.lazy.staggeredgrid.StaggeredGridCells
+import androidx.compose.foundation.lazy.staggeredgrid.itemsIndexed
+import androidx.compose.foundation.lazy.staggeredgrid.rememberLazyStaggeredGridState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -122,26 +122,35 @@ internal fun mediaColumns(
     return if (count >= 3) fit else count.coerceIn(1, fit)
 }
 
-/** [GridCells.Adaptive] of [minSize], but never more columns than [mediaColumns] gives [count]. */
+/**
+ * [StaggeredGridCells.Adaptive] of [minSize], but never more columns than [mediaColumns] gives
+ * [count].
+ */
 internal data class MediaGridCells(
     private val minSize: Dp,
     private val count: Int,
-) : GridCells {
+) : StaggeredGridCells {
     override fun Density.calculateCrossAxisCellSizes(
         availableSize: Int,
         spacing: Int,
-    ): List<Int> {
+    ): IntArray {
         val fit = (availableSize + spacing) / (minSize.roundToPx() + spacing)
         val columns = mediaColumns(count, fit)
         val gridSize = availableSize - spacing * (columns - 1)
         val slot = gridSize / columns
         val remaining = gridSize % columns
-        return List(columns) { slot + if (it < remaining) 1 else 0 }
+        return IntArray(columns) { slot + if (it < remaining) 1 else 0 }
     }
 }
 
-/** Shape of a lone photo's tile until the photo loads and gives its own. */
-private const val LONE_PHOTO_PLACEHOLDER_RATIO = 4f / 3f
+/** Shape of a photo's tile until the photo loads and gives its own. */
+private const val PHOTO_PLACEHOLDER_RATIO = 4f / 3f
+
+/**
+ * A video tile's shape. YouTube's small thumbnail is 4:3 with the video letterboxed inside it, so
+ * cropping it to this trims the black bars and nothing else.
+ */
+private const val VIDEO_RATIO = 16f / 9f
 
 /** A lone photo is no taller than this share of the visible grid, so its tile stays on screen. */
 private const val LONE_MEDIA_MAX_HEIGHT_FRACTION = 0.6f
@@ -179,7 +188,7 @@ fun MediaItem(
     val url = largeUrl?.takeUnless { largeFailed } ?: smallUrl
     // Saved so the tile comes back at the photo's shape rather than the placeholder's.
     var photoRatio by rememberSaveable(type, foreignKey) { mutableStateOf<Float?>(null) }
-    val ratio = if (naturalAspect) photoRatio ?: LONE_PHOTO_PLACEHOLDER_RATIO else aspectRatio
+    val ratio = if (naturalAspect) photoRatio ?: PHOTO_PLACEHOLDER_RATIO else aspectRatio
     val linkUrl = mediaLinkUrl(type, foreignKey)
     val context = LocalContext.current
 
@@ -288,10 +297,11 @@ internal fun mediaTileMinSize(windowSizeClass: WindowSizeClass): Dp =
     }
 
 /**
- * A full-screen tab that displays a team's media in an adaptive grid sized by [mediaTileMinSize],
- * with no more columns than [mediaColumns] gives. A lone photo shows whole, at its own shape, no
- * taller than [loneMediaMaxHeight] allows. Shared between Team detail and
- * Team@Event detail screens.
+ * A full-screen tab that displays a team's media in a masonry grid: columns sized by
+ * [mediaTileMinSize], no more than [mediaColumns] gives, each tile at its item's own shape so
+ * nothing is cropped. Photos take their shape once they load; videos are [VIDEO_RATIO]. A lone
+ * tile is no taller than [loneMediaMaxHeight] allows. Shared between Team detail and Team@Event
+ * detail screens.
  */
 @Composable
 fun MediaTab(
@@ -324,7 +334,7 @@ fun MediaTab(
         }
     val lone = gridItems.size == 1
     ReadingWidthBox(innerPadding, Modifier.fillMaxSize()) { readingPadding ->
-        val scrollbarState = rememberLazyGridState()
+        val scrollbarState = rememberLazyStaggeredGridState()
         BoxWithConstraints(
             Modifier
                 .fillMaxSize()
@@ -338,7 +348,7 @@ fun MediaTab(
                         readingPadding.calculateTopPadding() +
                             readingPadding.calculateBottomPadding(),
                 )
-            LazyVerticalGrid(
+            LazyVerticalStaggeredGrid(
                 state = scrollbarState,
                 columns =
                     MediaGridCells(
@@ -347,7 +357,7 @@ fun MediaTab(
                     ),
                 modifier = Modifier.fillMaxSize(),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
+                verticalItemSpacing = 8.dp,
                 contentPadding = readingPadding,
             ) {
                 itemsIndexed(gridItems, key = {
@@ -362,28 +372,22 @@ fun MediaTab(
                         } else {
                             Modifier
                         }
-                    if (lone) {
-                        // A capped tile narrows to keep its shape, centred in the column.
-                        Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
-                            MediaItem(
-                                type = item.type,
-                                foreignKey = item.foreignKey,
-                                index = index,
-                                count = gridItems.size,
-                                modifier = focus.heightIn(max = loneMaxHeight),
-                                aspectRatio = 16f / 9f,
-                                large = true,
-                                naturalAspect = item.type != "youtube",
-                            )
-                        }
-                    } else {
+                    // A capped lone tile narrows to keep its shape, centred in the column.
+                    Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
                         MediaItem(
                             type = item.type,
                             foreignKey = item.foreignKey,
                             index = index,
                             count = gridItems.size,
-                            modifier = focus.fillMaxWidth(),
+                            modifier =
+                                if (lone) {
+                                    focus.heightIn(max = loneMaxHeight)
+                                } else {
+                                    focus.fillMaxWidth()
+                                },
+                            aspectRatio = VIDEO_RATIO,
                             large = gridItems.size <= 2,
+                            naturalAspect = item.type != "youtube",
                         )
                     }
                 }
