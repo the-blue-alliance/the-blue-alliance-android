@@ -294,7 +294,8 @@ val ColorScheme.pageBackdrop: Color get() = if (isDark) background else surfaceC
 /**
  * [pageBackground] in the theme's colors: beside a rail, [pageSheet] on the column and
  * [pageBackdrop] beside it; background when there are no margins or no rail, so phones and narrow
- * windows are unchanged.
+ * windows are unchanged. In a pager, give it to each page rather than the pager, so the sheet
+ * slides with its page's content.
  */
 @Composable
 fun Modifier.pageBackground(): Modifier {

@@ -334,13 +334,12 @@ fun TeamDetailScreen(
             modifier =
                 Modifier
                     .fillMaxSize()
-                    .padding(top = innerPadding.calculateTopPadding())
-                    .pageBackground(),
+                    .padding(top = innerPadding.calculateTopPadding()),
         ) { page ->
             TouchPullToRefreshBox(
                 isRefreshing = isRefreshing && uiState.team != null,
                 onRefresh = { viewModel.refreshTab(TeamDetailTab.entries[page]) },
-                modifier = Modifier.fillMaxSize().pagerPageFocus(pagerState, page),
+                modifier = Modifier.fillMaxSize().pageBackground().pagerPageFocus(pagerState, page),
             ) {
                 val tab = TeamDetailTab.entries[page]
                 if (uiState.loadFailed(tab)) {

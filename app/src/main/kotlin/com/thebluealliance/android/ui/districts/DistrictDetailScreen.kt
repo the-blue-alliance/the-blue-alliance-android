@@ -170,8 +170,7 @@ fun DistrictDetailScreen(
             modifier =
                 Modifier
                     .fillMaxSize()
-                    .padding(top = innerPadding.calculateTopPadding())
-                    .pageBackground(),
+                    .padding(top = innerPadding.calculateTopPadding()),
         ) { page ->
             val tab = DistrictDetailTab.entries[page]
             // Until a tab has loaded, or once it failed, its own box shows the progress.
@@ -183,7 +182,7 @@ fun DistrictDetailScreen(
             TouchPullToRefreshBox(
                 isRefreshing = isRefreshing && tabLoaded && !uiState.loadFailed(tab),
                 onRefresh = { viewModel.refreshTab(tab) },
-                modifier = Modifier.fillMaxSize().pagerPageFocus(pagerState, page),
+                modifier = Modifier.fillMaxSize().pageBackground().pagerPageFocus(pagerState, page),
             ) {
                 if (uiState.loadFailed(tab)) {
                     // The pull spinner is hidden over an error, so show the retry in progress here.

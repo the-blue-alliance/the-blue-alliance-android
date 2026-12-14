@@ -230,8 +230,7 @@ fun TeamEventDetailScreen(
             modifier =
                 Modifier
                     .fillMaxSize()
-                    .padding(top = innerPadding.calculateTopPadding())
-                    .pageBackground(),
+                    .padding(top = innerPadding.calculateTopPadding()),
         ) { page ->
             val tab = TeamEventDetailTab.entries[page]
             TouchPullToRefreshBox(
@@ -241,7 +240,7 @@ fun TeamEventDetailScreen(
                         uiState.matches != null &&
                         uiState.awards != null,
                 onRefresh = { viewModel.refreshTab(tab) },
-                modifier = Modifier.fillMaxSize().pagerPageFocus(pagerState, page),
+                modifier = Modifier.fillMaxSize().pageBackground().pagerPageFocus(pagerState, page),
             ) {
                 val evt = uiState.event
                 if (uiState.loadFailed(tab)) {
