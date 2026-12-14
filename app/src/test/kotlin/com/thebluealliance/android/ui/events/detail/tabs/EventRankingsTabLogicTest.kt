@@ -13,10 +13,11 @@ class EventRankingsTabLogicTest {
         team: String,
         primary: Double,
         secondary: Double,
+        rank: Int = 1,
     ) = Ranking(
         eventKey = "2026test",
         teamKey = team,
-        rank = 1,
+        rank = rank,
         dq = 0,
         matchesPlayed = 10,
         wins = 8,
@@ -80,7 +81,31 @@ class EventRankingsTabLogicTest {
     }
 
     @Test
-    fun `primary sort descending by default`() {
+    fun `rank sort ascending by default`() {
+        // Tied on the primary sort, so only rank decides which of 222 and 111 leads.
+        val rankings =
+            listOf(
+                ranking(team = "frc111", primary = 3.0, secondary = 5.0, rank = 2),
+                ranking(team = "frc333", primary = 1.1, secondary = 9.0, rank = 3),
+                ranking(team = "frc222", primary = 3.0, secondary = 1.0, rank = 1),
+            )
+
+        val sorted = sortRankings(rankings, RankingSortState())
+
+        assertEquals(listOf("frc222", "frc111", "frc333"), sorted.map { it.teamKey })
+    }
+
+    @Test
+    fun `switching back to rank sort defaults ascending`() {
+        val initial = RankingSortState(column = RankingSortColumn.PRIMARY, ascending = false)
+
+        val next = nextRankingSortState(initial, RankingSortColumn.RANK)
+
+        assertEquals(RankingSortState(column = RankingSortColumn.RANK, ascending = true), next)
+    }
+
+    @Test
+    fun `primary sort descending orders by first sort order value`() {
         val rankings =
             listOf(
                 ranking(team = "frc111", primary = 2.3, secondary = 5.0),
@@ -88,7 +113,11 @@ class EventRankingsTabLogicTest {
                 ranking(team = "frc333", primary = 1.1, secondary = 9.0),
             )
 
-        val sorted = sortRankings(rankings, RankingSortState())
+        val sorted =
+            sortRankings(
+                rankings,
+                RankingSortState(column = RankingSortColumn.PRIMARY, ascending = false),
+            )
 
         assertEquals(listOf("frc222", "frc111", "frc333"), sorted.map { it.teamKey })
     }
