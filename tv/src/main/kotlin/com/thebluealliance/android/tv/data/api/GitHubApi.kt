@@ -12,6 +12,7 @@ import okhttp3.OkHttpClient
 import okhttp3.logging.HttpLoggingInterceptor
 import retrofit2.Retrofit
 import retrofit2.http.GET
+import retrofit2.http.Header
 import retrofit2.http.Path
 import retrofit2.http.Query
 import java.util.concurrent.TimeUnit
@@ -25,11 +26,16 @@ data class GitHubContributorDto(
 )
 
 interface GitHubApi {
+    /**
+     * Pass [cacheControl] `CacheControl.FORCE_CACHE` to read the copy OkHttp saved from the
+     * last successful load, without touching the network (HTTP 504 if there is none).
+     */
     @GET("repos/{owner}/{repo}/contributors")
     suspend fun getContributors(
         @Path("owner") owner: String,
         @Path("repo") repo: String,
         @Query("per_page") perPage: Int = 100,
+        @Header("Cache-Control") cacheControl: String? = null,
     ): List<GitHubContributorDto>
 }
 

@@ -7,6 +7,7 @@ import androidx.lifecycle.ViewModelProvider.AndroidViewModelFactory.Companion.AP
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
+import com.thebluealliance.android.core.network.isGitHubRateLimit
 import com.thebluealliance.android.tv.R
 import com.thebluealliance.android.tv.TbaTvApplication
 import com.thebluealliance.android.tv.data.repository.Contributor
@@ -32,6 +33,17 @@ sealed interface ThanksUiState {
         @param:StringRes val messageRes: Int,
     ) : ThanksUiState
 }
+
+/** Turn network/parse exceptions into a calm, 10-foot-readable line. */
+@StringRes
+internal fun contributorsErrorMessage(e: Throwable): Int =
+    when {
+        e.isGitHubRateLimit() -> R.string.error_contributors_rate_limited
+        e is UnknownHostException -> R.string.error_contributors_offline
+        e is SocketTimeoutException -> R.string.error_contributors_timeout
+        e is IOException -> R.string.error_contributors_network
+        else -> R.string.error_contributors_generic
+    }
 
 class AboutViewModel(
     private val repository: ContributorRepository,
@@ -59,7 +71,7 @@ class AboutViewModel(
                 try {
                     ThanksUiState.Success(repository.getContributors())
                 } catch (e: Exception) {
-                    ThanksUiState.Error(friendlyError(e))
+                    ThanksUiState.Error(contributorsErrorMessage(e))
                 }
         }
     }
@@ -69,16 +81,6 @@ class AboutViewModel(
     private fun loadSponsors() {
         viewModelScope.launch { sponsorRepository.sponsors().collect { _sponsors.value = it } }
     }
-
-    /** Turn network/parse exceptions into a calm, 10-foot-readable line. */
-    @StringRes
-    private fun friendlyError(e: Throwable): Int =
-        when (e) {
-            is UnknownHostException -> R.string.error_contributors_offline
-            is SocketTimeoutException -> R.string.error_contributors_timeout
-            is IOException -> R.string.error_contributors_network
-            else -> R.string.error_contributors_generic
-        }
 
     companion object {
         val Factory: ViewModelProvider.Factory =
