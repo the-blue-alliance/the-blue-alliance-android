@@ -10,7 +10,7 @@ import com.thebluealliance.android.core.theme.TbaPaletteTokens
  * wear-compose-material3's default scheme (its `ColorTokens`), so only the palette differs.
  * Wear is dark-only, and dynamic color (Material You) is disabled repo-wide.
  */
-private val TbaWearColorScheme =
+internal val TbaWearColorScheme =
     with(TbaPaletteTokens) {
         ColorScheme(
             primary = Primary90,

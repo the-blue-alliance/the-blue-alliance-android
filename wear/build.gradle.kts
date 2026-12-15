@@ -178,6 +178,12 @@ dependencies {
     // Complications
     implementation(libs.wear.complications.data.source.ktx)
 
+    // Wear OS 7 widget
+    implementation(libs.glance.wear)
+    implementation(libs.glance.wear.core)
+    implementation(libs.compose.remote.creation.compose)
+    implementation(libs.wear.compose.remote.material3)
+
     // Hilt
     implementation(libs.hilt.android)
     ksp(libs.hilt.compiler)
