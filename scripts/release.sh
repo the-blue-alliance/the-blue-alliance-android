@@ -283,6 +283,24 @@ preflight() {
     info "Preflight checks passed"
 }
 
+# AGP stamps release builds with the commit, which Crashlytics shows on crashes.
+# It reads .git/HEAD directly, so it finds nothing in a worktree, where .git is a file.
+require_git_directory() {
+    [[ -d .git ]] || die "Release builds need a regular clone: in a git worktree, Crashlytics can't tie crashes to a commit."
+}
+
+verify_commit_stamps() {
+    local head module stamp
+    head=$(git rev-parse HEAD)
+    for module in app wear tv; do
+        stamp="${module}/build/intermediates/version_control_info_file/release/extractReleaseVersionControlInfo/version-control-info.textproto"
+        if ! grep -qF "revision: \"${head}\"" "$stamp"; then
+            die "The :${module} build isn't stamped with commit ${head} (see ${stamp}). Nothing was uploaded."
+        fi
+    done
+    info "Builds are stamped with commit ${head}"
+}
+
 # ── Version helpers ──────────────────────────────────────────────────────
 
 get_version_info() {
@@ -470,6 +488,7 @@ cmd_alpha() {
     if [[ "$branch" != "main" ]]; then
         die "Must be on main branch (currently on ${branch})"
     fi
+    require_git_directory
 
     get_version_info
     print_version
@@ -483,7 +502,9 @@ cmd_alpha() {
         :app:bundleRelease :app:assembleRelease \
         :wear:bundleRelease :wear:assembleRelease \
         :tv:bundleRelease :tv:assembleRelease
-
+    if ! $DRY_RUN; then
+        verify_commit_stamps
+    fi
 
     # :app and :tv share one Play edit on alpha. :tv has commit.set(false) so its
     # publish task only stages; :app keeps default commit=true so its publish task
