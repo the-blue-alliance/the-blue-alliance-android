@@ -49,7 +49,7 @@ class TeamRepositoryTest {
         }
 
     @Test
-    fun `refreshAllTeams writes every page in one insert`() =
+    fun `refreshAllTeams writes every page at once`() =
         runTest {
             (0 until 9).forEach { page ->
                 coEvery { api.getTeams(page) } returns
@@ -60,11 +60,11 @@ class TeamRepositoryTest {
             coEvery { api.getTeams(9) } returns teams(14)
             coEvery { api.getTeams(match { it > 9 }) } returns emptyList()
             val written = slot<List<TeamEntity>>()
-            coEvery { teamDao.insertAll(capture(written)) } returns Unit
+            coEvery { teamDao.replaceThroughHighest(capture(written)) } returns Unit
 
             repo.refreshAllTeams()
 
-            coVerify(exactly = 1) { teamDao.insertAll(any()) }
+            coVerify(exactly = 1) { teamDao.replaceThroughHighest(any()) }
             assertEquals(9 * 500 + 14, written.captured.size)
         }
 
@@ -76,7 +76,7 @@ class TeamRepositoryTest {
 
             assertTrue(runCatching { repo.refreshAllTeams() }.exceptionOrNull() is IOException)
 
-            coVerify(exactly = 0) { teamDao.insertAll(any()) }
+            coVerify(exactly = 0) { teamDao.replaceThroughHighest(any()) }
         }
 
     @Test
@@ -164,6 +164,10 @@ private class FakeTeamDao(
 
     override suspend fun insertAll(teams: List<TeamEntity>) {
         teams.forEach { this.teams[it.number] = it }
+    }
+
+    override suspend fun deleteThrough(number: Int) {
+        teams.keys.removeAll { it <= number }
     }
 
     override suspend fun getCount(): Int = teams.size
