@@ -7,6 +7,7 @@ compose-bom = "2026.12.00"
 activity = "1.13.1"
 navigation3-runtime = "1.2.2"
 navigation3-ui = "1.2.2"
+navigationevent = "1.2.0"
 hilt = "2.61"
 hilt-androidx = "1.4.0"
 lifecycle = "2.11.1"
@@ -77,6 +78,7 @@ androidx-lifecycle-process = { group = "androidx.lifecycle", name = "lifecycle-p
 lifecycle-viewmodel-navigation3 = { group = "androidx.lifecycle", name = "lifecycle-viewmodel-navigation3", version.ref = "lifecycle" }
 navigation3-runtime = { group = "androidx.navigation3", name = "navigation3-runtime", version.ref = "navigation3-runtime" }
 navigation3-ui = { group = "androidx.navigation3", name = "navigation3-ui", version.ref = "navigation3-ui" }
+navigationevent = { group = "androidx.navigationevent", name = "navigationevent", version.ref = "navigationevent" }
 
 # Hilt
 hilt-android = { group = "com.google.dagger", name = "hilt-android", version.ref = "hilt" }
