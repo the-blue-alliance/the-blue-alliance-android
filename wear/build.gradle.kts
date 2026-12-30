@@ -166,6 +166,12 @@ configurations.configureEach {
 }
 
 dependencies {
+    constraints {
+        implementation(libs.navigationevent) {
+            because("1.1 crashes when a back gesture outlives the screen handling it")
+        }
+    }
+
     // Modules
     implementation(project(":core-network"))
     implementation(project(":core-theme"))
