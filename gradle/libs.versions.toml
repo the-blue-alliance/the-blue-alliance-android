@@ -4,7 +4,7 @@ kotlin = "2.5.0"
 ksp = "2.3.16"
 
 compose-bom = "2026.12.00"
-activity = "1.13.0"
+activity = "1.13.1"
 navigation3-runtime = "1.2.2"
 navigation3-ui = "1.2.2"
 hilt = "2.61"
