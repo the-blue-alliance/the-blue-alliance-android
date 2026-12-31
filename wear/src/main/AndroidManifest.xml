@@ -53,6 +53,23 @@
                 android:value="com.thebluealliance.android.wear.CONFIG_COMPLICATION" />
         </service>
 
+        <!-- Wear OS 7 widget (alpha Glance Wear). Also binds as a tile on hosts before 7. -->
+        <service
+            android:name=".widget.TeamTrackerWidgetService"
+            android:icon="@drawable/tba_lamp"
+            android:label="@string/widget_label"
+            android:description="@string/widget_description"
+            android:exported="true"
+            android:permission="com.google.android.wearable.permission.BIND_TILE_PROVIDER">
+            <intent-filter>
+                <action android:name="androidx.glance.wear.action.BIND_WIDGET_PROVIDER" />
+                <action android:name="androidx.wear.tiles.action.BIND_TILE_PROVIDER" />
+            </intent-filter>
+            <meta-data
+                android:name="androidx.glance.wear.widget.provider"
+                android:resource="@xml/team_tracker_widget_info" />
+        </service>
+
         <!-- Team tracker full-screen activity (app drawer entry) -->
         <activity
             android:name=".tracker.TeamTrackerActivity"

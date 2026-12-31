@@ -20,11 +20,13 @@ import com.thebluealliance.android.wear.complication.TeamTrackingComplicationSer
 import com.thebluealliance.android.wear.data.WearTbaApi
 import com.thebluealliance.android.wear.tracker.Alliance
 import com.thebluealliance.android.wear.tracker.TeamTrackerPreferences
+import com.thebluealliance.android.wear.widget.TeamTrackerWidget
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedInject
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.util.concurrent.TimeUnit
+import kotlin.coroutines.cancellation.CancellationException
 
 @HiltWorker
 class TeamTrackingComplicationWorker
@@ -110,7 +112,14 @@ class TeamTrackingComplicationWorker
 
         override suspend fun doWork(): Result {
             val trackerPrefs = TeamTrackerPreferences(applicationContext)
-            return try {
+            val result = refresh(trackerPrefs)
+            // The widget also shows "team not found", so refresh it after a failure too.
+            requestWidgetUpdate()
+            return result
+        }
+
+        private suspend fun refresh(trackerPrefs: TeamTrackerPreferences): Result =
+            try {
                 val trackerTeam = trackerPrefs.teamNumber
                 var anyActiveEvent = false
 
@@ -161,6 +170,19 @@ class TeamTrackingComplicationWorker
             } finally {
                 // Close any batch a failed updateAppTracker left open.
                 trackerPrefs.applyBatch()
+            }
+
+        /**
+         * Glance Wear is alpha: if its update call fails (say, on a host without widgets), log it
+         * rather than let it change the data refresh's result.
+         */
+        private suspend fun requestWidgetUpdate() {
+            try {
+                TeamTrackerWidget().triggerUpdateAll(applicationContext)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Log.w(TAG, "Failed to update the widget", e)
             }
         }
 

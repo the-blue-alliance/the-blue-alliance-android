@@ -130,36 +130,7 @@ class TeamTrackerActivity : ComponentActivity() {
     private fun loadState() {
         val current = state.value
         state.value =
-            TeamTrackerState(
-                work = current.work,
-                isOnline = current.isOnline,
-                lastSuccessAtMillis = trackerPrefs.lastSuccessAtMillis,
-                teamNumber = trackerPrefs.teamNumber,
-                avatarBase64 = trackerPrefs.avatarBase64,
-                eventName = trackerPrefs.eventName,
-                record = trackerPrefs.record,
-                hasActiveEvent = trackerPrefs.hasActiveEvent,
-                lastRefreshFailed = trackerPrefs.lastRefreshFailed,
-                teamNotFound = trackerPrefs.teamNotFound,
-                lastMatchLabel = trackerPrefs.lastMatchLabel,
-                lastMatchRedTeams = trackerPrefs.lastMatchRedTeams,
-                lastMatchBlueTeams = trackerPrefs.lastMatchBlueTeams,
-                lastMatchRedScore = trackerPrefs.lastMatchRedScore,
-                lastMatchBlueScore = trackerPrefs.lastMatchBlueScore,
-                lastMatchWinningAlliance = Alliance.fromKey(trackerPrefs.lastMatchWinningAlliance),
-                lastAlliance = Alliance.fromKey(trackerPrefs.lastAlliance),
-                lastMatchBonusRp = trackerPrefs.lastMatchBonusRp,
-                nextMatchLabel = trackerPrefs.nextMatchLabel,
-                nextMatchRedTeams = trackerPrefs.nextMatchRedTeams,
-                nextMatchBlueTeams = trackerPrefs.nextMatchBlueTeams,
-                nextMatchEpochSeconds = trackerPrefs.nextMatchEpochSeconds,
-                nextMatchTimeIsEstimate = trackerPrefs.nextMatchTimeIsEstimate,
-                nextAlliance = Alliance.fromKey(trackerPrefs.nextAlliance),
-                upcomingEvents =
-                    trackerPrefs.upcomingEvents
-                        .split("|")
-                        .filter { it.isNotBlank() },
-            )
+            trackerPrefs.readState().copy(work = current.work, isOnline = current.isOnline)
     }
 
     private fun launchConfigActivity() {
@@ -243,6 +214,37 @@ internal data class TeamTrackerState(
     val nextAlliance: Alliance? = null,
     val upcomingEvents: List<String> = emptyList(),
 )
+
+/** The tracked team's cached data, as the tracker screen and the Wear OS widget both read it. */
+internal fun TeamTrackerPreferences.readState(): TeamTrackerState =
+    TeamTrackerState(
+        lastSuccessAtMillis = lastSuccessAtMillis,
+        teamNumber = teamNumber,
+        avatarBase64 = avatarBase64,
+        eventName = eventName,
+        record = record,
+        hasActiveEvent = hasActiveEvent,
+        lastRefreshFailed = lastRefreshFailed,
+        teamNotFound = teamNotFound,
+        lastMatchLabel = lastMatchLabel,
+        lastMatchRedTeams = lastMatchRedTeams,
+        lastMatchBlueTeams = lastMatchBlueTeams,
+        lastMatchRedScore = lastMatchRedScore,
+        lastMatchBlueScore = lastMatchBlueScore,
+        lastMatchWinningAlliance = Alliance.fromKey(lastMatchWinningAlliance),
+        lastAlliance = Alliance.fromKey(lastAlliance),
+        lastMatchBonusRp = lastMatchBonusRp,
+        nextMatchLabel = nextMatchLabel,
+        nextMatchRedTeams = nextMatchRedTeams,
+        nextMatchBlueTeams = nextMatchBlueTeams,
+        nextMatchEpochSeconds = nextMatchEpochSeconds,
+        nextMatchTimeIsEstimate = nextMatchTimeIsEstimate,
+        nextAlliance = Alliance.fromKey(nextAlliance),
+        upcomingEvents =
+            upcomingEvents
+                .split("|")
+                .filter { it.isNotBlank() },
+    )
 
 @Composable
 private fun TeamTrackerScreen(

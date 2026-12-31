@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    Small: the next match. Large: the team, its next match and its last match's result.
+    The previews are emulator captures (API 37) of the at-event mock state.
+-->
+<wearwidget-provider
+    description="@string/widget_description"
+    icon="@drawable/tba_lamp"
+    label="@string/widget_label"
+    preferredType="LARGE">
+
+    <container
+        type="SMALL"
+        previewImage="@drawable/team_tracker_widget_small" />
+
+    <container
+        type="LARGE"
+        previewImage="@drawable/team_tracker_widget_large" />
+
+</wearwidget-provider>
