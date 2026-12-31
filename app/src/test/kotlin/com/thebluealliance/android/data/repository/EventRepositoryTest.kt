@@ -34,20 +34,14 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.test.runTest
+import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNotSame
 import org.junit.jupiter.api.Test
 
 class EventRepositoryTest {
     private val api: TbaApi = mockk()
-    private val db: TBADatabase =
-        mockk(relaxed = true) {
-            val executor =
-                java.util.concurrent.Executors
-                    .newSingleThreadExecutor()
-            every { queryExecutor } returns executor
-            every { transactionExecutor } returns executor
-        }
+    private val db: TBADatabase = mockDatabaseWithInlineTransactions()
     private val eventDao: EventDao = mockk(relaxUnitFun = true)
     private val awardDao: AwardDao = mockk(relaxUnitFun = true)
     private val rankingDao: RankingDao = mockk(relaxUnitFun = true)
@@ -76,6 +70,11 @@ class EventRepositoryTest {
             eventRankingSortOrderDao,
             teamEventStatusDao,
         )
+
+    @AfterEach
+    fun tearDown() {
+        unmockInlineTransactions()
+    }
 
     @Test
     fun `refresh methods propagate API failures without touching the DAO`() =

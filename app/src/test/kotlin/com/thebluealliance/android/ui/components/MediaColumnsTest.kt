@@ -1,6 +1,6 @@
 package com.thebluealliance.android.ui.components
 
-import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.staggeredgrid.StaggeredGridCells
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -50,11 +50,11 @@ class MediaColumnsTest {
     fun `three or more tiles get the adaptive grid's cells`() {
         for (width in listOf(304, 344, 824, 1264)) {
             assertEquals(
-                cells(GridCells.Adaptive(240.dp), width),
+                cells(StaggeredGridCells.Adaptive(240.dp), width),
                 cells(MediaGridCells(240.dp, count = 7), width),
             )
             assertEquals(
-                cells(GridCells.Adaptive(160.dp), width),
+                cells(StaggeredGridCells.Adaptive(160.dp), width),
                 cells(MediaGridCells(160.dp, count = 3), width),
             )
         }
@@ -72,7 +72,7 @@ class MediaColumnsTest {
     }
 
     private fun cells(
-        gridCells: GridCells,
+        gridCells: StaggeredGridCells,
         width: Int,
-    ): List<Int> = with(gridCells) { Density(1f).calculateCrossAxisCellSizes(width, 8) }
+    ): List<Int> = with(gridCells) { Density(1f).calculateCrossAxisCellSizes(width, 8) }.toList()
 }

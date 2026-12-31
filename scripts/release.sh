@@ -3,7 +3,7 @@
 #
 # Usage:
 #   ./scripts/release.sh status               Show current releases on each track
-#   ./scripts/release.sh alpha [--dry-run]    Build + publish to alpha track
+#   ./scripts/release.sh alpha [--dry-run] [--allow-unstamped]  Build + publish to alpha track
 #   ./scripts/release.sh beta [--dry-run]     Promote alpha → beta
 #   ./scripts/release.sh production [--dry-run] Promote beta → production
 #   ./scripts/release.sh listing [--dry-run]  Publish store listing only
@@ -21,6 +21,7 @@ BOLD='\033[1m'
 NC='\033[0m'
 
 DRY_RUN=false
+ALLOW_UNSTAMPED=false
 
 read_local_property() {
     local key="$1"
@@ -283,6 +284,36 @@ preflight() {
     info "Preflight checks passed"
 }
 
+# AGP stamps release builds with the commit, which Crashlytics shows on crashes.
+# It reads .git/HEAD directly, so it finds nothing in a worktree, where .git is a file.
+# --allow-unstamped turns both checks into warnings.
+unstamped() {
+    if $ALLOW_UNSTAMPED; then
+        warn "$* Continuing because of --allow-unstamped."
+    else
+        die "$* Pass --allow-unstamped to release anyway."
+    fi
+}
+
+require_git_directory() {
+    [[ -d .git ]] || unstamped "Release builds need a regular clone: in a git worktree, Crashlytics can't tie crashes to a commit."
+}
+
+verify_commit_stamps() {
+    local head module stamp all_stamped=true
+    head=$(git rev-parse HEAD)
+    for module in app wear tv; do
+        stamp="${module}/build/intermediates/version_control_info_file/release/extractReleaseVersionControlInfo/version-control-info.textproto"
+        if ! grep -qF "revision: \"${head}\"" "$stamp"; then
+            unstamped "The :${module} build isn't stamped with commit ${head} (see ${stamp})."
+            all_stamped=false
+        fi
+    done
+    if $all_stamped; then
+        info "Builds are stamped with commit ${head}"
+    fi
+}
+
 # ── Version helpers ──────────────────────────────────────────────────────
 
 get_version_info() {
@@ -470,6 +501,7 @@ cmd_alpha() {
     if [[ "$branch" != "main" ]]; then
         die "Must be on main branch (currently on ${branch})"
     fi
+    require_git_directory
 
     get_version_info
     print_version
@@ -483,7 +515,9 @@ cmd_alpha() {
         :app:bundleRelease :app:assembleRelease \
         :wear:bundleRelease :wear:assembleRelease \
         :tv:bundleRelease :tv:assembleRelease
-
+    if ! $DRY_RUN; then
+        verify_commit_stamps
+    fi
 
     # :app and :tv share one Play edit on alpha. :tv has commit.set(false) so its
     # publish task only stages; :app keeps default commit=true so its publish task
@@ -653,7 +687,8 @@ usage() {
     echo "  test        Build release APK and upload to Play Internal App Sharing for device testing"
     echo ""
     echo "Options:"
-    echo "  --dry-run   Show what would happen without executing"
+    echo "  --dry-run           Show what would happen without executing"
+    echo "  --allow-unstamped   alpha: publish even if Crashlytics can't tie the builds to a commit"
 }
 
 # Parse args
@@ -661,6 +696,7 @@ COMMAND=""
 for arg in "$@"; do
     case "$arg" in
         --dry-run) DRY_RUN=true ;;
+        --allow-unstamped) ALLOW_UNSTAMPED=true ;;
         status|alpha|beta|production|listing|test) COMMAND="$arg" ;;
         -h|--help) usage; exit 0 ;;
         *) die "Unknown argument: $arg" ;;

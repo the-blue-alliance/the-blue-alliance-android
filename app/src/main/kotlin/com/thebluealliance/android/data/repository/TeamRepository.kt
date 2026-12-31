@@ -70,6 +70,8 @@ class TeamRepository
          *
          * Every page is fetched before one write, so the list observers re-query once, not once
          * per page. A failed page writes nothing and leaves the cached teams as they were.
+         *
+         * Cached teams the server no longer returns are removed.
          */
         suspend fun refreshAllTeams() {
             val dtos = mutableListOf<TeamDto>()
@@ -88,7 +90,7 @@ class TeamRepository
             }
             if (dtos.isEmpty()) return
             val entities = withContext(Dispatchers.Default) { dtos.map { it.toEntity() } }
-            teamDao.insertAll(entities)
+            teamDao.replaceThroughHighest(entities)
         }
 
         fun observeEventTeamKeys(eventKey: String): Flow<List<String>> =

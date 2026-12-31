@@ -4,6 +4,7 @@ import androidx.room.Dao
 import androidx.room.Insert
 import androidx.room.OnConflictStrategy
 import androidx.room.Query
+import androidx.room.Transaction
 import com.thebluealliance.android.data.local.entity.TeamEntity
 import kotlinx.coroutines.flow.Flow
 
@@ -28,4 +29,17 @@ interface TeamDao {
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertAll(teams: List<TeamEntity>)
+
+    @Query("DELETE FROM teams WHERE number <= :number")
+    suspend fun deleteThrough(number: Int)
+
+    /**
+     * Replaces every cached team up to the highest number in [teams], which must not be empty.
+     * Teams above it stay, so a list that was cut short can't remove them.
+     */
+    @Transaction
+    suspend fun replaceThroughHighest(teams: List<TeamEntity>) {
+        deleteThrough(teams.maxOf { it.number })
+        insertAll(teams)
+    }
 }

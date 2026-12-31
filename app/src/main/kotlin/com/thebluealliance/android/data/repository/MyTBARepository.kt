@@ -12,8 +12,12 @@ import com.thebluealliance.android.data.remote.dto.ModelPreferenceRequestDto
 import com.thebluealliance.android.data.remote.dto.SubscriptionDto
 import com.thebluealliance.android.domain.model.Favorite
 import com.thebluealliance.android.domain.model.Subscription
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
 import java.net.HttpURLConnection
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -36,6 +40,9 @@ class MyTBARepository
         private val deviceRegistrationManager:
             com.thebluealliance.android.messaging.DeviceRegistrationManager,
     ) {
+        /** Sends favorite changes one at a time, so the server applies taps in the order made. */
+        private val favoriteWrites = Mutex()
+
         fun observeFavorites(): Flow<List<Favorite>> =
             favoriteDao
                 .observeAll()
@@ -107,19 +114,44 @@ class MyTBARepository
         suspend fun addFavorite(
             modelKey: String,
             modelType: Int,
-        ) {
-            setFavorite(modelKey, modelType, favorite = true)
-            favoriteDao.insertAll(
-                listOf(FavoriteEntity(modelKey = modelKey, modelType = modelType)),
-            )
-        }
+        ) = updateFavorite(modelKey, modelType, favorite = true)
 
         suspend fun removeFavorite(
             modelKey: String,
             modelType: Int,
+        ) = updateFavorite(modelKey, modelType, favorite = false)
+
+        /**
+         * Shows the change at once, then sends it, undoing it locally and rethrowing if the server
+         * refuses. It finishes even if the caller is cancelled, so leaving the screen right after
+         * a tap doesn't drop a change the user has already seen.
+         */
+        private suspend fun updateFavorite(
+            modelKey: String,
+            modelType: Int,
+            favorite: Boolean,
+        ) = withContext(NonCancellable) {
+            storeFavorite(modelKey, modelType, favorite)
+            try {
+                favoriteWrites.withLock { setFavorite(modelKey, modelType, favorite) }
+            } catch (e: Exception) {
+                storeFavorite(modelKey, modelType, !favorite)
+                throw e
+            }
+        }
+
+        private suspend fun storeFavorite(
+            modelKey: String,
+            modelType: Int,
+            favorite: Boolean,
         ) {
-            setFavorite(modelKey, modelType, favorite = false)
-            favoriteDao.delete(modelKey, modelType)
+            if (favorite) {
+                favoriteDao.insertAll(
+                    listOf(FavoriteEntity(modelKey = modelKey, modelType = modelType)),
+                )
+            } else {
+                favoriteDao.delete(modelKey, modelType)
+            }
         }
 
         // setPreferences replaces both the favorite and the subscription, and an empty
