@@ -73,6 +73,7 @@ import com.thebluealliance.android.ui.components.TopBarAction
 import com.thebluealliance.android.ui.components.TopBarTitle
 import com.thebluealliance.android.ui.components.TopLevelContentWindowInsets
 import com.thebluealliance.android.ui.components.handCursor
+import com.thebluealliance.android.ui.components.isRedAlliance
 import com.thebluealliance.android.ui.components.messageBackground
 import com.thebluealliance.android.ui.components.onSecondaryClick
 import com.thebluealliance.android.ui.components.onlyBottom
@@ -312,7 +313,7 @@ fun MyTBAScreen(
                                 error = uiState.favoritesError,
                                 onRetry = { viewModel.refreshTab(MyTBATab.FAVORITES) },
                                 displayNames = uiState.displayNames,
-                                teamAvatars = uiState.teamAvatars,
+                                season = uiState.season,
                                 allianceSeed = allianceSeed,
                                 rowNavigation = rowNavigation,
                                 listState = favoritesListState,
@@ -375,7 +376,7 @@ private fun FavoritesTab(
     error: String?,
     onRetry: () -> Unit,
     displayNames: Map<String, String>,
-    teamAvatars: Map<String, String>,
+    season: Int?,
     allianceSeed: Int,
     rowNavigation: MyTbaRowNavigation,
     listState: LazyListState,
@@ -405,7 +406,7 @@ private fun FavoritesTab(
                 FavoriteItem(
                     favorite = favorite,
                     displayName = displayNames[favorite.modelKey] ?: favorite.modelKey,
-                    avatar = teamAvatars[favorite.modelKey],
+                    season = season,
                     redAlliance = isRedAlliance(allianceSeed, favorite.modelKey),
                     onClick = { rowNavigation.open(favorite.modelType, favorite.modelKey) },
                     canPinShortcuts = canPinShortcuts,
@@ -443,7 +444,7 @@ private fun EmptyTabMessage(
 private fun FavoriteItem(
     favorite: Favorite,
     displayName: String,
-    avatar: String?,
+    season: Int?,
     redAlliance: Boolean,
     onClick: () -> Unit,
     canPinShortcuts: Boolean,
@@ -457,7 +458,7 @@ private fun FavoriteItem(
         onClick = onClick,
         onRemove = onRemove,
         onAddShortcut = if (canPinShortcuts) onAddShortcut else null,
-        leading = { FavoriteTile(favorite, avatar, redAlliance) },
+        leading = { FavoriteTile(favorite, season, redAlliance) },
     )
 }
 

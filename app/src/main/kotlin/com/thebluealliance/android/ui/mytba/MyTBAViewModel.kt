@@ -27,16 +27,14 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.channelFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
-import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
-import java.util.concurrent.ConcurrentHashMap
 import javax.inject.Inject
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -48,7 +46,7 @@ class MyTBAViewModel
         private val myTBARepository: MyTBARepository,
         private val deviceRegistrationManager: DeviceRegistrationManager,
         private val shortcutManager: TBAShortcutManager,
-        private val teamRepository: TeamRepository,
+        teamRepository: TeamRepository,
         eventRepository: EventRepository,
         matchRepository: MatchRepository,
         private val seasons: SeasonRepository,
@@ -93,73 +91,25 @@ class MyTBAViewModel
                 }
             }
 
-        // (team, season) avatar fetches already tried, so a team without one is fetched only once.
-        private val attemptedAvatarFetches = ConcurrentHashMap.newKeySet<Pair<String, Int>>()
-
-        /**
-         * Each favorited team's avatar (base64 PNG) by team key: this season's, else last season's
-         * while this season has none. A team with no avatar cached for this season is fetched once.
-         */
-        private val teamAvatars: Flow<Map<String, String>> =
-            myTBARepository
-                .observeFavorites()
-                .map { favorites ->
-                    favorites.filter { it.modelType == ModelType.TEAM }.map { it.modelKey }
-                }.distinctUntilChanged()
-                .flatMapLatest { teamKeys ->
-                    if (teamKeys.isEmpty()) return@flatMapLatest flowOf(emptyMap())
-                    val season = seasons.defaultSeason()
-                    channelFlow {
-                        teamKeys.forEach { key -> launch { fetchAvatarIfMissing(key, season) } }
-                        val perTeam =
-                            teamKeys.map { key -> cachedAvatar(key, season).map { key to it } }
-                        combine(perTeam) { avatars ->
-                            avatars.mapNotNull { (key, image) -> image?.let { key to it } }.toMap()
-                        }.collect { send(it) }
-                    }
-                }
-
-        private fun cachedAvatar(
-            teamKey: String,
-            season: Int,
-        ): Flow<String?> =
-            combine(
-                teamRepository.observeTeamMedia(teamKey, season),
-                teamRepository.observeTeamMedia(teamKey, season - 1),
-            ) { current, previous ->
-                (current.firstOrNull { it.isAvatar } ?: previous.firstOrNull { it.isAvatar })
-                    ?.base64Image
+        // Which season's team avatars to show; null until TBA's current season is known.
+        private val season: Flow<Int?> =
+            flow {
+                emit(null)
+                emit(seasons.defaultSeason())
             }
-
-        private suspend fun fetchAvatarIfMissing(
-            teamKey: String,
-            season: Int,
-        ) {
-            if (teamRepository.observeTeamMedia(teamKey, season).first().any { it.isAvatar }) return
-            val fetch = teamKey to season
-            if (!attemptedAvatarFetches.add(fetch)) return
-            try {
-                teamRepository.refreshTeamMedia(teamKey, season)
-            } catch (e: CancellationException) {
-                attemptedAvatarFetches.remove(fetch)
-                throw e
-            } catch (e: Exception) {
-                android.util.Log.w("MyTBAViewModel", "Failed to fetch avatar for $teamKey", e)
-            }
-        }
 
         val uiState: StateFlow<MyTBAUiState> =
             combine(
                 authRepository.currentUser,
                 myTBARepository.observeFavorites(),
                 myTBARepository.observeSubscriptions(),
-                combine(displayNames, teamAvatars, ::Pair),
+                combine(displayNames, season, ::Pair),
                 combine(favoritesOutcome, subscriptionsOutcome, ::Pair),
             ) {
                 user,
                 favorites,
                 subscriptions,
-                (displayNames, teamAvatars),
+                (displayNames, season),
                 (favoritesResult, subscriptionsResult),
                 ->
                 MyTBAUiState(
@@ -170,7 +120,7 @@ class MyTBAViewModel
                     favorites = favorites,
                     subscriptions = subscriptions,
                     displayNames = displayNames,
-                    teamAvatars = teamAvatars,
+                    season = season,
                     canPinShortcuts = shortcutManager.canPinShortcuts(),
                     favoritesError =
                         "Couldn't load favorites".takeIf {
