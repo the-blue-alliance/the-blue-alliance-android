@@ -62,7 +62,7 @@ class TeamEventDetailViewModel
     ) : RefreshableViewModel() {
         val teamKey: String = navKey.teamKey
         val eventKey: String = navKey.eventKey
-        private val year: Int = eventKey.take(4).toIntOrNull() ?: 0
+        val eventYear: Int = eventKey.take(4).toIntOrNull() ?: 0
 
         private val regionalCmpAdvancementByTeam =
             MutableStateFlow<Map<String, CmpAdvancement>>(emptyMap())
@@ -87,7 +87,7 @@ class TeamEventDetailViewModel
                         },
                         eventRepository.observeEventOPRs(eventKey),
                         eventRepository.observeEventAlliances(eventKey),
-                        teamRepository.observeTeamMedia(teamKey, year),
+                        teamRepository.observeTeamMedia(teamKey, eventYear),
                         teamRepository.observeTeamEventPitLocation(teamKey, eventKey),
                     ) { awards, oprs, alliances, media, pitLocation ->
                         TeamEventExtras(
@@ -181,7 +181,7 @@ class TeamEventDetailViewModel
                 SUMMARY to { eventRepository.refreshEventAlliances(eventKey) },
                 STATS to { eventRepository.refreshEventDistrictPoints(eventKey) },
                 STATS to { eventRepository.refreshEventRegionalPoints(eventKey) },
-                MEDIA to { teamRepository.refreshTeamMedia(teamKey, year) },
+                MEDIA to { teamRepository.refreshTeamMedia(teamKey, eventYear) },
                 null to { teamRepository.refreshTeamEventPitLocation(teamKey, eventKey) },
             )
         }
@@ -214,7 +214,7 @@ class TeamEventDetailViewModel
                 MEDIA ->
                     refreshTracked(
                         retry,
-                        MEDIA to { teamRepository.refreshTeamMedia(teamKey, year) },
+                        MEDIA to { teamRepository.refreshTeamMedia(teamKey, eventYear) },
                     )
                 STATS ->
                     refreshTracked(
@@ -255,7 +255,7 @@ class TeamEventDetailViewModel
             val event = eventRepository.observeEvent(eventKey).first() ?: return
             if (event.district != null) return
             regionalCmpAdvancementByTeam.value =
-                regionalAdvancementRepository.getCmpAdvancementByTeam(year, forceRefresh)
+                regionalAdvancementRepository.getCmpAdvancementByTeam(eventYear, forceRefresh)
         }
 
         @AssistedFactory

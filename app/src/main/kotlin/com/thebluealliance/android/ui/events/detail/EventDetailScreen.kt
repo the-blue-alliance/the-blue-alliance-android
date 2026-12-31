@@ -340,6 +340,7 @@ fun EventDetailScreen(
                     EventDetailTab.TEAMS ->
                         EventTeamsTab(
                             teams = uiState.teams,
+                            eventYear = viewModel.eventYear,
                             pitLocations = uiState.pitLocations,
                             onNavigateToTeam = { teamKey ->
                                 val eventKey = uiState.event?.key

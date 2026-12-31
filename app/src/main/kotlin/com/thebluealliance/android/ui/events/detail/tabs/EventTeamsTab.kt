@@ -18,6 +18,7 @@ import com.thebluealliance.android.ui.components.verticalScrollbar
 @Composable
 fun EventTeamsTab(
     teams: List<Team>?,
+    eventYear: Int?,
     pitLocations: Map<String, String> = emptyMap(),
     onNavigateToTeam: (String) -> Unit,
     innerPadding: PaddingValues = PaddingValues.Zero,
@@ -48,6 +49,7 @@ fun EventTeamsTab(
                     team = team,
                     onClick = { onNavigateToTeam(team.key) },
                     subtitlePrefix = pitLocation?.let { "Pit $it" },
+                    eventYear = eventYear,
                 )
             }
         }

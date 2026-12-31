@@ -37,16 +37,13 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -64,7 +61,6 @@ import com.thebluealliance.android.domain.model.NotificationType
 import com.thebluealliance.android.domain.model.Subscription
 import com.thebluealliance.android.ui.common.ErrorBox
 import com.thebluealliance.android.ui.common.TouchPullToRefreshBox
-import com.thebluealliance.android.ui.components.LocalAllianceSeed
 import com.thebluealliance.android.ui.components.ProseMaxWidth
 import com.thebluealliance.android.ui.components.ReadingTabRow
 import com.thebluealliance.android.ui.components.ReadingWidthBox
@@ -87,7 +83,6 @@ import com.thebluealliance.android.ui.components.withoutBottom
 import com.thebluealliance.android.ui.theme.TbaIcons
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.launch
-import kotlin.random.Random
 
 enum class MyTBATab(
     val readableName: String,
@@ -125,15 +120,6 @@ fun MyTBAScreen(
     val coroutineScope = rememberCoroutineScope()
     val favoritesListState = rememberLazyListState()
     val notificationsListState = rememberLazyListState()
-    // Which alliance color each team avatar sits on: picked anew whenever Favorites opens. The
-    // pager keeps an off-screen page composed, so re-pick once another tab has settled in view,
-    // where no tile is seen changing color.
-    var allianceSeed by remember { mutableIntStateOf(Random.nextInt()) }
-    LaunchedEffect(pagerState) {
-        snapshotFlow { pagerState.settledPage }.collect { page ->
-            if (page != MyTBATab.FAVORITES.ordinal) allianceSeed = Random.nextInt()
-        }
-    }
     LaunchedEffect(reselectFlow) {
         reselectFlow.collect {
             when (MyTBATab.entries[pagerState.currentPage]) {
@@ -309,20 +295,18 @@ fun MyTBAScreen(
                 ) {
                     when (MyTBATab.entries[page]) {
                         MyTBATab.FAVORITES ->
-                            CompositionLocalProvider(LocalAllianceSeed provides allianceSeed) {
-                                FavoritesTab(
-                                    favorites = uiState.favorites,
-                                    error = uiState.favoritesError,
-                                    onRetry = { viewModel.refreshTab(MyTBATab.FAVORITES) },
-                                    displayNames = uiState.displayNames,
-                                    rowNavigation = rowNavigation,
-                                    listState = favoritesListState,
-                                    contentPadding = innerPadding.onlyBottom(),
-                                    canPinShortcuts = uiState.canPinShortcuts,
-                                    onAddShortcut = viewModel::requestPinShortcut,
-                                    onRemoveFavorite = viewModel::removeFavorite,
-                                )
-                            }
+                            FavoritesTab(
+                                favorites = uiState.favorites,
+                                error = uiState.favoritesError,
+                                onRetry = { viewModel.refreshTab(MyTBATab.FAVORITES) },
+                                displayNames = uiState.displayNames,
+                                rowNavigation = rowNavigation,
+                                listState = favoritesListState,
+                                contentPadding = innerPadding.onlyBottom(),
+                                canPinShortcuts = uiState.canPinShortcuts,
+                                onAddShortcut = viewModel::requestPinShortcut,
+                                onRemoveFavorite = viewModel::removeFavorite,
+                            )
 
                         MyTBATab.NOTIFICATIONS ->
                             NotificationsTab(
@@ -453,7 +437,7 @@ private fun FavoriteItem(
         onClick = onClick,
         onRemove = onRemove,
         onAddShortcut = if (canPinShortcuts) onAddShortcut else null,
-        leading = { FavoriteTile(favorite) },
+        leading = { MyTbaTile(favorite.modelType, favorite.modelKey) },
     )
 }
 
@@ -520,6 +504,7 @@ private fun SubscriptionItem(
         onClickLabel = modelTypeClickLabel(subscription.modelType),
         onClick = onClick,
         onRemove = onRemove,
+        leading = { MyTbaTile(subscription.modelType, subscription.modelKey) },
     )
 }
 
@@ -582,7 +567,7 @@ private fun MyTbaEntityRow(
     onClick: () -> Unit,
     onRemove: () -> Unit,
     onAddShortcut: (() -> Unit)? = null,
-    leading: (@Composable () -> Unit)? = null,
+    leading: @Composable () -> Unit,
 ) {
     // One state for both menus, so opening either closes the other.
     var openMenu by remember { mutableStateOf(MyTbaRowMenu.None) }
@@ -612,11 +597,9 @@ private fun MyTbaEntityRow(
                         .padding(start = 16.dp, top = 8.dp, bottom = 8.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                if (leading != null) {
-                    leading()
-                    // Same gap as the account photo's, so the titles line up with the account name.
-                    Spacer(modifier = Modifier.width(16.dp))
-                }
+                leading()
+                // Same gap as the account photo's, so the titles line up with the account name.
+                Spacer(modifier = Modifier.width(16.dp))
                 Column {
                     Text(
                         text = title,

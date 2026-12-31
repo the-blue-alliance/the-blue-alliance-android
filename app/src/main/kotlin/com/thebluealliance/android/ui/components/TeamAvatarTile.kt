@@ -74,11 +74,15 @@ internal fun LeadingIconTile(icon: ImageVector) {
 
 /**
  * A team row's leading tile: the team's avatar on its alliance color, or a greyscale pixel
- * placeholder for a team without one. Blank until the season is known and the image has loaded.
+ * placeholder for a team without one. At an event, that means its avatar from [eventYear], else its
+ * newest. Blank until the season is known and the image has loaded.
  * Decorative, since the row's title already names the team.
  */
 @Composable
-internal fun TeamAvatarTile(teamKey: String) {
+internal fun TeamAvatarTile(
+    teamKey: String,
+    eventYear: Int? = null,
+) {
     val season = LocalAvatarSeason.current
     val redAlliance = isRedAlliance(LocalAllianceSeed.current, teamKey)
     val tile = Modifier.size(LeadingTileSize).clip(MaterialTheme.shapes.small)
@@ -87,7 +91,9 @@ internal fun TeamAvatarTile(teamKey: String) {
         Box(tile.background(blank))
         return
     }
-    var url by remember(teamKey, season) { mutableStateOf(nextAvatarUrl(teamKey, season)) }
+    var url by remember(teamKey, season, eventYear) {
+        mutableStateOf(nextAvatarUrl(teamKey, season, eventYear))
+    }
     val current = url
     if (current == null) {
         PlaceholderAvatar(teamKey, tile)
@@ -127,7 +133,7 @@ internal fun TeamAvatarTile(teamKey: String) {
                 when {
                     missing -> {
                         missingAvatarUrls += current
-                        url = nextAvatarUrl(teamKey, season)
+                        url = nextAvatarUrl(teamKey, season, eventYear)
                     }
                     !savedCopyOnly -> savedCopyOnly = true
                     // Not remembered as missing, so the row tries again next time.
@@ -178,15 +184,35 @@ private val loadedAvatarUrls = mutableSetOf<String>()
 // Avatars the server said don't exist, so scrolling back doesn't ask again this session.
 private val missingAvatarUrls = mutableSetOf<String>()
 
-/** This season's avatar, then last season's, skipping any in [missing]; null once both are. */
+private const val FIRST_AVATAR_YEAR = 2018
+private const val YEAR_WITHOUT_AVATARS = 2021
+
+/**
+ * The next avatar to try, skipping any in [missing]; null once none are left. Lists of every team
+ * try only this season and last, to keep requests down. An event's teams try [eventYear], then every
+ * year from the newest back, as a team from an old event may be long gone.
+ */
 internal fun nextAvatarUrl(
     teamKey: String,
     season: Int,
+    eventYear: Int? = null,
     missing: Set<String> = missingAvatarUrls,
 ): String? =
-    listOf(season, season - 1)
+    avatarYears(season, eventYear)
         .map { "${BuildConfig.TBA_BASE_URL}avatar/$it/$teamKey.png" }
         .firstOrNull { it !in missing }
+
+private fun avatarYears(
+    season: Int,
+    eventYear: Int?,
+): List<Int> =
+    if (eventYear == null) {
+        listOf(season, season - 1)
+    } else {
+        (listOf(eventYear) + (season downTo FIRST_AVATAR_YEAR))
+            .distinct()
+            .filter { it >= FIRST_AVATAR_YEAR && it != YEAR_WITHOUT_AVATARS }
+    }
 
 /** Whether a team's avatar sits on red rather than blue, for one opening of its screen ([seed]). */
 internal fun isRedAlliance(
