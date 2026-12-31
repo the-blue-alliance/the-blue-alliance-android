@@ -303,6 +303,7 @@ fun TeamEventDetailScreen(
                                                 },
                                                 showYear = true,
                                                 showChevron = true,
+                                                showTile = true,
                                             )
                                         }
                                     }
@@ -393,6 +394,7 @@ private fun SummaryTab(
                         onClick = { onNavigateToEvent(event.key, EventDetailTab.INFO) },
                         showYear = true,
                         showChevron = true,
+                        showTile = true,
                     )
                 }
             }
@@ -817,6 +819,7 @@ private fun AwardsTab(
                         onClick = { onNavigateToEvent(event.key, EventDetailTab.INFO) },
                         showYear = true,
                         showChevron = true,
+                        showTile = true,
                     )
                 }
             }

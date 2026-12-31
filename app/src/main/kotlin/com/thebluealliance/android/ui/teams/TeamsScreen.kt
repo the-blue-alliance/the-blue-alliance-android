@@ -11,10 +11,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -27,12 +25,10 @@ import com.thebluealliance.android.ui.components.ReadingWidthBox
 import com.thebluealliance.android.ui.components.SectionHeader
 import com.thebluealliance.android.ui.components.SectionHeaderInfo
 import com.thebluealliance.android.ui.components.TBATopAppBar
-import com.thebluealliance.android.ui.components.TeamAvatarTile
 import com.thebluealliance.android.ui.components.TeamRow
 import com.thebluealliance.android.ui.components.TopBarAction
 import com.thebluealliance.android.ui.components.TopBarTitle
 import com.thebluealliance.android.ui.components.TopLevelContentWindowInsets
-import com.thebluealliance.android.ui.components.isRedAlliance
 import com.thebluealliance.android.ui.components.onlyBottom
 import com.thebluealliance.android.ui.components.pageBackground
 import com.thebluealliance.android.ui.components.rememberStickyHeaderFocusOrder
@@ -42,7 +38,6 @@ import com.thebluealliance.android.ui.components.withoutBottom
 import com.thebluealliance.android.ui.theme.TbaIcons
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.launch
-import kotlin.random.Random
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -56,8 +51,6 @@ fun TeamsScreen(
     val isRefreshing by viewModel.isRefreshing.collectAsStateWithLifecycle()
     val listState = rememberLazyListState()
     val coroutineScope = rememberCoroutineScope()
-    // Shuffles which alliance color each avatar sits on; saved so colors hold on the way back.
-    val allianceSeed by rememberSaveable { mutableIntStateOf(Random.nextInt()) }
 
     LaunchedEffect(reselectFlow) {
         reselectFlow.collect {
@@ -182,13 +175,6 @@ fun TeamsScreen(
                                 TeamRow(
                                     team = team,
                                     onClick = { onNavigateToTeam(team.key) },
-                                    leading = {
-                                        TeamAvatarTile(
-                                            teamKey = team.key,
-                                            season = data.season,
-                                            redAlliance = isRedAlliance(allianceSeed, team.key),
-                                        )
-                                    },
                                 )
                             }
                             tabOrderedStickyHeader(
@@ -213,17 +199,7 @@ fun TeamsScreen(
                             key = { it.key },
                             contentType = { ListItemType.TeamRow },
                         ) { team ->
-                            TeamRow(
-                                team = team,
-                                onClick = { onNavigateToTeam(team.key) },
-                                leading = {
-                                    TeamAvatarTile(
-                                        teamKey = team.key,
-                                        season = data.season,
-                                        redAlliance = isRedAlliance(allianceSeed, team.key),
-                                    )
-                                },
-                            )
+                            TeamRow(team = team, onClick = { onNavigateToTeam(team.key) })
                         }
                     }
                 }

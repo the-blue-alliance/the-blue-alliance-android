@@ -8,7 +8,6 @@ import com.thebluealliance.android.data.repository.EventRepository
 import com.thebluealliance.android.data.repository.MatchRepository
 import com.thebluealliance.android.data.repository.MyTBARepository
 import com.thebluealliance.android.data.repository.MyTBAServerException
-import com.thebluealliance.android.data.repository.SeasonRepository
 import com.thebluealliance.android.data.repository.TeamRepository
 import com.thebluealliance.android.domain.model.Favorite
 import com.thebluealliance.android.domain.model.ModelType
@@ -61,7 +60,6 @@ class MyTBAViewModelTest {
         mockk { every { observeEvents(any()) } returns flowOf(emptyList()) }
     private val matchRepository: MatchRepository =
         mockk { every { observeMatches(any()) } returns flowOf(emptyList()) }
-    private val seasons: SeasonRepository = mockk { coEvery { defaultSeason() } returns 2026 }
 
     @BeforeEach
     fun setUp() {
@@ -86,7 +84,6 @@ class MyTBAViewModelTest {
             teamRepository,
             eventRepository,
             matchRepository,
-            seasons,
             bus,
         )
 

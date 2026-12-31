@@ -11,8 +11,6 @@ data class MyTBAUiState(
     val favorites: List<Favorite> = emptyList(),
     val subscriptions: List<Subscription> = emptyList(),
     val displayNames: Map<String, String> = emptyMap(),
-    // The season whose team avatars to show; null until known.
-    val season: Int? = null,
     val canPinShortcuts: Boolean = false,
     // Set when the list is empty because its last refresh failed, not because it is empty.
     val favoritesError: String? = null,

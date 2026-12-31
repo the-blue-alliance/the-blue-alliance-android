@@ -19,14 +19,13 @@ import com.thebluealliance.android.domain.model.Team
 import com.thebluealliance.android.domain.teamLabel
 import com.thebluealliance.android.ui.theme.TbaIcons
 
-/** A link to [team]; [leading] sits before its name. */
+/** A link to [team], starting with its avatar. */
 @Composable
 fun TeamRow(
     team: Team,
     onClick: () -> Unit,
     showChevron: Boolean = false,
     subtitlePrefix: String? = null,
-    leading: (@Composable () -> Unit)? = null,
 ) {
     Row(
         modifier =
@@ -40,10 +39,8 @@ fun TeamRow(
                 ).padding(horizontal = 16.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        if (leading != null) {
-            leading()
-            Spacer(modifier = Modifier.width(16.dp))
-        }
+        TeamAvatarTile(team.key)
+        Spacer(modifier = Modifier.width(16.dp))
         Column(modifier = Modifier.weight(1f)) {
             Text(
                 text = teamLabel(team.number, team.nickname, team.name),

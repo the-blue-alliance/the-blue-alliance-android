@@ -37,6 +37,7 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -63,6 +64,7 @@ import com.thebluealliance.android.domain.model.NotificationType
 import com.thebluealliance.android.domain.model.Subscription
 import com.thebluealliance.android.ui.common.ErrorBox
 import com.thebluealliance.android.ui.common.TouchPullToRefreshBox
+import com.thebluealliance.android.ui.components.LocalAllianceSeed
 import com.thebluealliance.android.ui.components.ProseMaxWidth
 import com.thebluealliance.android.ui.components.ReadingTabRow
 import com.thebluealliance.android.ui.components.ReadingWidthBox
@@ -73,7 +75,6 @@ import com.thebluealliance.android.ui.components.TopBarAction
 import com.thebluealliance.android.ui.components.TopBarTitle
 import com.thebluealliance.android.ui.components.TopLevelContentWindowInsets
 import com.thebluealliance.android.ui.components.handCursor
-import com.thebluealliance.android.ui.components.isRedAlliance
 import com.thebluealliance.android.ui.components.messageBackground
 import com.thebluealliance.android.ui.components.onSecondaryClick
 import com.thebluealliance.android.ui.components.onlyBottom
@@ -308,20 +309,20 @@ fun MyTBAScreen(
                 ) {
                     when (MyTBATab.entries[page]) {
                         MyTBATab.FAVORITES ->
-                            FavoritesTab(
-                                favorites = uiState.favorites,
-                                error = uiState.favoritesError,
-                                onRetry = { viewModel.refreshTab(MyTBATab.FAVORITES) },
-                                displayNames = uiState.displayNames,
-                                season = uiState.season,
-                                allianceSeed = allianceSeed,
-                                rowNavigation = rowNavigation,
-                                listState = favoritesListState,
-                                contentPadding = innerPadding.onlyBottom(),
-                                canPinShortcuts = uiState.canPinShortcuts,
-                                onAddShortcut = viewModel::requestPinShortcut,
-                                onRemoveFavorite = viewModel::removeFavorite,
-                            )
+                            CompositionLocalProvider(LocalAllianceSeed provides allianceSeed) {
+                                FavoritesTab(
+                                    favorites = uiState.favorites,
+                                    error = uiState.favoritesError,
+                                    onRetry = { viewModel.refreshTab(MyTBATab.FAVORITES) },
+                                    displayNames = uiState.displayNames,
+                                    rowNavigation = rowNavigation,
+                                    listState = favoritesListState,
+                                    contentPadding = innerPadding.onlyBottom(),
+                                    canPinShortcuts = uiState.canPinShortcuts,
+                                    onAddShortcut = viewModel::requestPinShortcut,
+                                    onRemoveFavorite = viewModel::removeFavorite,
+                                )
+                            }
 
                         MyTBATab.NOTIFICATIONS ->
                             NotificationsTab(
@@ -376,8 +377,6 @@ private fun FavoritesTab(
     error: String?,
     onRetry: () -> Unit,
     displayNames: Map<String, String>,
-    season: Int?,
-    allianceSeed: Int,
     rowNavigation: MyTbaRowNavigation,
     listState: LazyListState,
     contentPadding: PaddingValues,
@@ -406,8 +405,6 @@ private fun FavoritesTab(
                 FavoriteItem(
                     favorite = favorite,
                     displayName = displayNames[favorite.modelKey] ?: favorite.modelKey,
-                    season = season,
-                    redAlliance = isRedAlliance(allianceSeed, favorite.modelKey),
                     onClick = { rowNavigation.open(favorite.modelType, favorite.modelKey) },
                     canPinShortcuts = canPinShortcuts,
                     onAddShortcut = { onAddShortcut(favorite) },
@@ -444,8 +441,6 @@ private fun EmptyTabMessage(
 private fun FavoriteItem(
     favorite: Favorite,
     displayName: String,
-    season: Int?,
-    redAlliance: Boolean,
     onClick: () -> Unit,
     canPinShortcuts: Boolean,
     onAddShortcut: () -> Unit,
@@ -458,7 +453,7 @@ private fun FavoriteItem(
         onClick = onClick,
         onRemove = onRemove,
         onAddShortcut = if (canPinShortcuts) onAddShortcut else null,
-        leading = { FavoriteTile(favorite, season, redAlliance) },
+        leading = { FavoriteTile(favorite) },
     )
 }
 

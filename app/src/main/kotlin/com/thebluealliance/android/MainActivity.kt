@@ -31,6 +31,7 @@ import com.google.firebase.auth.GoogleAuthProvider
 import com.thebluealliance.android.config.ThemePreferences
 import com.thebluealliance.android.config.applyAppNightMode
 import com.thebluealliance.android.config.mayDrawFirstFrame
+import com.thebluealliance.android.data.repository.SeasonRepository
 import com.thebluealliance.android.data.sync.DataSyncManager
 import com.thebluealliance.android.messaging.DeviceRegistrationManager
 import com.thebluealliance.android.messaging.NotificationBuilder
@@ -60,6 +61,8 @@ class MainActivity : ComponentActivity() {
     @Inject lateinit var dataSyncManager: Lazy<DataSyncManager>
 
     @Inject lateinit var deviceRegistrationManager: Lazy<DeviceRegistrationManager>
+
+    @Inject lateinit var seasons: Lazy<SeasonRepository>
 
     @Inject lateinit var themePreferences: ThemePreferences
 
@@ -117,6 +120,7 @@ class MainActivity : ComponentActivity() {
                 launchBackStack = launchBackStack,
                 isNewTask = isNewTask,
                 themePreferences = themePreferences,
+                seasons = seasons,
                 onThemeResolved = { themeResolved = true },
             )
         }

@@ -5,7 +5,6 @@ import com.thebluealliance.android.data.repository.AuthRepository
 import com.thebluealliance.android.data.repository.EventRepository
 import com.thebluealliance.android.data.repository.MatchRepository
 import com.thebluealliance.android.data.repository.MyTBARepository
-import com.thebluealliance.android.data.repository.SeasonRepository
 import com.thebluealliance.android.data.repository.TeamRepository
 import com.thebluealliance.android.domain.INFO_SEPARATOR
 import com.thebluealliance.android.domain.getFullLabel
@@ -31,7 +30,6 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
-import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
@@ -49,7 +47,6 @@ class MyTBAViewModel
         teamRepository: TeamRepository,
         eventRepository: EventRepository,
         matchRepository: MatchRepository,
-        private val seasons: SeasonRepository,
         private val userMessages: UserMessageBus,
     ) : RefreshableViewModel() {
         private val favoritesOutcome = MutableStateFlow(RefreshOutcome.PENDING)
@@ -91,25 +88,18 @@ class MyTBAViewModel
                 }
             }
 
-        // Which season's team avatars to show; null until TBA's current season is known.
-        private val season: Flow<Int?> =
-            flow {
-                emit(null)
-                emit(seasons.defaultSeason())
-            }
-
         val uiState: StateFlow<MyTBAUiState> =
             combine(
                 authRepository.currentUser,
                 myTBARepository.observeFavorites(),
                 myTBARepository.observeSubscriptions(),
-                combine(displayNames, season, ::Pair),
+                displayNames,
                 combine(favoritesOutcome, subscriptionsOutcome, ::Pair),
             ) {
                 user,
                 favorites,
                 subscriptions,
-                (displayNames, season),
+                displayNames,
                 (favoritesResult, subscriptionsResult),
                 ->
                 MyTBAUiState(
@@ -120,7 +110,6 @@ class MyTBAViewModel
                     favorites = favorites,
                     subscriptions = subscriptions,
                     displayNames = displayNames,
-                    season = season,
                     canPinShortcuts = shortcutManager.canPinShortcuts(),
                     favoritesError =
                         "Couldn't load favorites".takeIf {

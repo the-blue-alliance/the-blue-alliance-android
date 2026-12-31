@@ -309,6 +309,7 @@ fun SearchScreen(
                                 event = event,
                                 onClick = { onNavigateToEvent(event.key) },
                                 showYear = true,
+                                showTile = true,
                             )
                         }
                     }

@@ -4,20 +4,24 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.FilterQuality
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.unit.dp
 import coil3.PlatformContext
@@ -43,17 +47,40 @@ import kotlin.time.Duration.Companion.milliseconds
 /** Side of a list row's leading tile; every row has one, so titles share one start edge. */
 internal val LeadingTileSize = 40.dp
 
+/** The season whose team avatars to show; null until TBA's current season is known. */
+val LocalAvatarSeason = compositionLocalOf<Int?> { null }
+
+/** Picks the alliance color each team avatar on a screen sits on; see [isRedAlliance]. */
+val LocalAllianceSeed = compositionLocalOf { 0 }
+
+/** A leading tile for a row that isn't a team, among rows that are. Decorative. */
+@Composable
+internal fun LeadingIconTile(icon: ImageVector) {
+    Box(
+        modifier =
+            Modifier
+                .size(LeadingTileSize)
+                .clip(MaterialTheme.shapes.small)
+                .background(MaterialTheme.colorScheme.surfaceVariant),
+        contentAlignment = Alignment.Center,
+    ) {
+        Icon(
+            imageVector = icon,
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+    }
+}
+
 /**
  * A team row's leading tile: the team's avatar on its alliance color, or a greyscale pixel
- * placeholder for a team without one. Blank until [season] is known and the image has loaded.
+ * placeholder for a team without one. Blank until the season is known and the image has loaded.
  * Decorative, since the row's title already names the team.
  */
 @Composable
-internal fun TeamAvatarTile(
-    teamKey: String,
-    season: Int?,
-    redAlliance: Boolean,
-) {
+internal fun TeamAvatarTile(teamKey: String) {
+    val season = LocalAvatarSeason.current
+    val redAlliance = isRedAlliance(LocalAllianceSeed.current, teamKey)
     val tile = Modifier.size(LeadingTileSize).clip(MaterialTheme.shapes.small)
     val blank = MaterialTheme.colorScheme.surfaceVariant
     if (season == null) {
@@ -161,7 +188,7 @@ internal fun nextAvatarUrl(
         .map { "${BuildConfig.TBA_BASE_URL}avatar/$it/$teamKey.png" }
         .firstOrNull { it !in missing }
 
-/** Whether a team's avatar sits on red rather than blue, for one opening of its list ([seed]). */
+/** Whether a team's avatar sits on red rather than blue, for one opening of its screen ([seed]). */
 internal fun isRedAlliance(
     seed: Int,
     teamKey: String,
