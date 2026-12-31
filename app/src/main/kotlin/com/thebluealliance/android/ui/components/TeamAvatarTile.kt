@@ -6,7 +6,9 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -18,17 +20,25 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.unit.dp
+import coil3.PlatformContext
+import coil3.Uri
+import coil3.annotation.ExperimentalCoilApi
 import coil3.compose.AsyncImage
 import coil3.compose.LocalPlatformContext
 import coil3.network.HttpException
 import coil3.network.NetworkHeaders
+import coil3.network.cachecontrol.CacheControlCacheStrategy
 import coil3.network.httpHeaders
+import coil3.network.okhttp.OkHttpNetworkFetcherFactory
+import coil3.request.CachePolicy
 import coil3.request.ImageRequest
 import com.thebluealliance.android.BuildConfig
 import com.thebluealliance.android.core.theme.TbaAllianceColors
+import kotlinx.coroutines.delay
 import kotlin.math.floor
 import kotlin.math.roundToInt
 import kotlin.random.Random
+import kotlin.time.Duration.Companion.milliseconds
 
 /** Side of a list row's leading tile; every row has one, so titles share one start edge. */
 internal val LeadingTileSize = 40.dp
@@ -56,42 +66,87 @@ internal fun TeamAvatarTile(
         PlaceholderAvatar(teamKey, tile)
         return
     }
+    // A row flung past never asks for its avatar, which would hold up the rows that stay.
+    var settled by remember(teamKey) { mutableStateOf(current in loadedAvatarUrls) }
+    if (!settled) {
+        LaunchedEffect(teamKey) {
+            delay(AVATAR_LOAD_DELAY)
+            settled = true
+        }
+        Box(tile.background(blank))
+        return
+    }
     var loaded by remember(current) { mutableStateOf(false) }
+    // Set once the network fails, so a saved copy shows even if it is out of date.
+    var savedCopyOnly by remember(current) { mutableStateOf(false) }
     val context = LocalPlatformContext.current
-    AsyncImage(
-        model =
-            remember(context, current) {
-                ImageRequest
-                    .Builder(context)
-                    .data(current)
-                    .httpHeaders(AvatarHeaders)
-                    .build()
-            },
-        contentDescription = null,
-        contentScale = ContentScale.Fit,
-        // Avatars are 40px pixel art; keep their pixels crisp instead of blurring the upscale.
-        filterQuality = FilterQuality.None,
-        onSuccess = { loaded = true },
-        onError = { error ->
-            val missing = (error.result.throwable as? HttpException)?.response?.code == 404
-            if (missing) missingAvatarUrls += current
-            // Offline or a server error isn't remembered, so the row tries again next time.
-            url = if (missing) nextAvatarUrl(teamKey, season) else null
-        },
-        modifier =
-            tile.background(
-                when {
-                    !loaded -> blank
-                    redAlliance -> TbaAllianceColors.AvatarRed
-                    else -> TbaAllianceColors.AvatarBlue
+    // Keyed, as Coil ignores a request that differs only in its cache policy.
+    key(savedCopyOnly) {
+        AsyncImage(
+            model =
+                remember(context, current, savedCopyOnly) {
+                    avatarRequest(context, current, savedCopyOnly)
                 },
-            ),
-    )
+            contentDescription = null,
+            contentScale = ContentScale.Fit,
+            // Avatars are 40px pixel art; keep their pixels crisp instead of blurring the upscale.
+            filterQuality = FilterQuality.None,
+            onSuccess = {
+                loaded = true
+                loadedAvatarUrls += current
+            },
+            onError = { error ->
+                val missing = (error.result.throwable as? HttpException)?.response?.code == 404
+                when {
+                    missing -> {
+                        missingAvatarUrls += current
+                        url = nextAvatarUrl(teamKey, season)
+                    }
+                    !savedCopyOnly -> savedCopyOnly = true
+                    // Not remembered as missing, so the row tries again next time.
+                    else -> url = null
+                }
+            },
+            modifier =
+                tile.background(
+                    when {
+                        !loaded -> blank
+                        redAlliance -> TbaAllianceColors.AvatarRed
+                        else -> TbaAllianceColors.AvatarBlue
+                    },
+                ),
+        )
+    }
 }
+
+private fun avatarRequest(
+    context: PlatformContext,
+    url: String,
+    savedCopyOnly: Boolean,
+): ImageRequest =
+    ImageRequest
+        .Builder(context)
+        .data(url)
+        .httpHeaders(AvatarHeaders)
+        .fetcherFactory<Uri>(AvatarFetcherFactory)
+        .networkCachePolicy(if (savedCopyOnly) CachePolicy.DISABLED else CachePolicy.ENABLED)
+        .build()
 
 // The server only sends avatar images to requests that come from TBA.
 private val AvatarHeaders =
     NetworkHeaders.Builder().set("Referer", "https://www.thebluealliance.com/").build()
+
+// Coil otherwise keeps its first answer for good, whether an avatar or a 404. The server lets both
+// expire after a day, so this picks up new and changed avatars.
+@OptIn(ExperimentalCoilApi::class)
+private val AvatarFetcherFactory =
+    OkHttpNetworkFetcherFactory(cacheStrategy = { CacheControlCacheStrategy() })
+
+// How long a row is on screen before it asks for its avatar.
+private val AVATAR_LOAD_DELAY = 150.milliseconds
+
+// Avatars shown this session: these come straight from the cache, so they skip the delay.
+private val loadedAvatarUrls = mutableSetOf<String>()
 
 // Avatars the server said don't exist, so scrolling back doesn't ask again this session.
 private val missingAvatarUrls = mutableSetOf<String>()

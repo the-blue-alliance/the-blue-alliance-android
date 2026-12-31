@@ -281,6 +281,7 @@ dependencies {
 
     // Coil
     implementation(libs.coil.compose)
+    implementation(libs.coil.network.cache.control)
     implementation(libs.coil.network.okhttp)
 
     // AboutLibraries
