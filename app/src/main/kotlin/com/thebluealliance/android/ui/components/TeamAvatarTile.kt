@@ -74,8 +74,8 @@ internal fun LeadingIconTile(icon: ImageVector) {
 
 /**
  * A team row's leading tile: the team's avatar on its alliance color, or a greyscale pixel
- * placeholder for a team without one. At an event, that means its avatar from [eventYear], else its
- * newest. Blank until the season is known and the image has loaded.
+ * placeholder for a team without one this season. At a past event, that means its avatar from
+ * [eventYear], else its newest. Blank until the season is known and the image has loaded.
  * Decorative, since the row's title already names the team.
  */
 @Composable
@@ -188,9 +188,9 @@ private const val FIRST_AVATAR_YEAR = 2018
 private const val YEAR_WITHOUT_AVATARS = 2021
 
 /**
- * The next avatar to try, skipping any in [missing]; null once none are left. Lists of every team
- * try only this season and last, to keep requests down. An event's teams try [eventYear], then every
- * year from the newest back, as a team from an old event may be long gone.
+ * The next avatar to try, skipping any in [missing]; null once none are left. Only this season's
+ * counts, so a team can choose to have none. A past event's teams try [eventYear], then every year
+ * from the newest back, as a team from an old event may be long gone.
  */
 internal fun nextAvatarUrl(
     teamKey: String,
@@ -206,8 +206,8 @@ private fun avatarYears(
     season: Int,
     eventYear: Int?,
 ): List<Int> =
-    if (eventYear == null) {
-        listOf(season, season - 1)
+    if (eventYear == null || eventYear >= season) {
+        listOf(season)
     } else {
         (listOf(eventYear) + (season downTo FIRST_AVATAR_YEAR))
             .distinct()

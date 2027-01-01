@@ -8,13 +8,12 @@ import org.junit.jupiter.api.Test
 
 class TeamAvatarTileTest {
     @Test
-    fun `the avatar is this season's, then last season's, then none`() {
+    fun `only this season's avatar is used outside past events`() {
         val current = nextAvatarUrl("frc254", 2026, missing = emptySet())!!
-        val previous = nextAvatarUrl("frc254", 2026, missing = setOf(current))!!
 
         assertTrue(current.endsWith("/avatar/2026/frc254.png"), current)
-        assertTrue(previous.endsWith("/avatar/2025/frc254.png"), previous)
-        assertNull(nextAvatarUrl("frc254", 2026, missing = setOf(current, previous)))
+        assertNull(nextAvatarUrl("frc254", 2026, missing = setOf(current)))
+        assertEquals(listOf(2026), avatarYearsTried(2026))
     }
 
     private fun avatarYearsTried(eventYear: Int): List<Int> {
@@ -26,7 +25,7 @@ class TeamAvatarTileTest {
     }
 
     @Test
-    fun `an event's teams try its year, then the newest back, skipping years without avatars`() {
+    fun `a past event's teams try its year, then the newest back, skipping years with none`() {
         assertEquals(listOf(2019, 2026, 2025, 2024, 2023, 2022, 2020, 2018), avatarYearsTried(2019))
         assertEquals(listOf(2026, 2025, 2024, 2023, 2022, 2020, 2019, 2018), avatarYearsTried(2015))
         assertEquals(avatarYearsTried(2015), avatarYearsTried(2021))
