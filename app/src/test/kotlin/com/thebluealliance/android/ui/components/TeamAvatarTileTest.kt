@@ -32,22 +32,6 @@ class TeamAvatarTileTest {
     }
 
     @Test
-    fun `a placeholder is the same for the same team and mirrored left to right`() {
-        val cells = placeholderCells("frc118")
-
-        assertEquals(cells, placeholderCells("frc118"))
-        assertEquals(PLACEHOLDER_GRID * PLACEHOLDER_GRID, cells.size)
-        cells.chunked(PLACEHOLDER_GRID).forEach { row -> assertEquals(row, row.reversed()) }
-    }
-
-    @Test
-    fun `different teams get different placeholders`() {
-        val keys = (1..50).map { "frc$it" }
-
-        assertEquals(keys.size, keys.map(::placeholderCells).distinct().size)
-    }
-
-    @Test
     fun `alliance colors hold for one opening of the list and vary across teams`() {
         val keys = (1..50).map { "frc$it" }
         val seed = 42

@@ -1,6 +1,5 @@
 package com.thebluealliance.android.ui.components
 
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
@@ -17,9 +16,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
@@ -39,8 +35,6 @@ import coil3.request.ImageRequest
 import com.thebluealliance.android.BuildConfig
 import com.thebluealliance.android.core.theme.TbaAllianceColors
 import kotlinx.coroutines.delay
-import kotlin.math.floor
-import kotlin.math.roundToInt
 import kotlin.random.Random
 import kotlin.time.Duration.Companion.milliseconds
 
@@ -73,8 +67,8 @@ internal fun LeadingIconTile(icon: ImageVector) {
 }
 
 /**
- * A team row's leading tile: the team's avatar on its alliance color, or a greyscale pixel
- * placeholder for a team without one this season. At a past event, that means its avatar from
+ * A team row's leading tile: the team's avatar on its alliance color, or a greyscale
+ * gear for a team without one this season. At a past event, that means its avatar from
  * [eventYear], else its newest. Blank until the season is known and the image has loaded.
  * Decorative, since the row's title already names the team.
  */
@@ -96,7 +90,7 @@ internal fun TeamAvatarTile(
     }
     val current = url
     if (current == null) {
-        PlaceholderAvatar(teamKey, tile)
+        PlaceholderGear(teamKey, tile)
         return
     }
     // A row flung past never asks for its avatar, which would hold up the rows that stay.
@@ -219,53 +213,3 @@ internal fun isRedAlliance(
     seed: Int,
     teamKey: String,
 ): Boolean = Random(seed xor teamKey.hashCode()).nextBoolean()
-
-/**
- * A greyscale stand-in for a team without an avatar: a mirrored pixel pattern, like the pixel-art
- * avatars it sits among, picked from [teamKey] so a team always gets the same one.
- */
-@Composable
-private fun PlaceholderAvatar(
-    teamKey: String,
-    modifier: Modifier,
-) {
-    val cells = remember(teamKey) { placeholderCells(teamKey) }
-    Canvas(modifier.background(PlaceholderBackground)) {
-        // Whole-pixel cells, so neighbouring cells meet without anti-aliased seams.
-        val cell = floor(size.minDimension / (PLACEHOLDER_GRID + 2))
-        val origin = ((size.width - cell * PLACEHOLDER_GRID) / 2).roundToInt().toFloat()
-        cells.forEachIndexed { index, shade ->
-            if (shade == null) return@forEachIndexed
-            drawRect(
-                color = shade,
-                topLeft =
-                    Offset(
-                        origin + (index % PLACEHOLDER_GRID) * cell,
-                        origin + (index / PLACEHOLDER_GRID) * cell,
-                    ),
-                size = Size(cell, cell),
-            )
-        }
-    }
-}
-
-/** Cells per side of a placeholder's pattern. */
-internal const val PLACEHOLDER_GRID = 5
-
-private val PlaceholderBackground = Color(0xFFBDBDBD)
-
-// Blank cells are listed twice, so about half the grid stays open and the pattern reads as a shape.
-private val PlaceholderShades = listOf(null, null, Color(0xFF616161), Color(0xFF8A8A8A))
-
-/**
- * A placeholder's cells, row by row, [PLACEHOLDER_GRID] to a side: each a grey or null for blank.
- * Mirrored left to right, and the same for the same [teamKey].
- */
-internal fun placeholderCells(teamKey: String): List<Color?> {
-    val random = Random(teamKey.hashCode())
-    val half = (PLACEHOLDER_GRID + 1) / 2
-    return List(PLACEHOLDER_GRID) {
-        val left = List(half) { PlaceholderShades[random.nextInt(PlaceholderShades.size)] }
-        left + left.dropLast(PLACEHOLDER_GRID % 2).reversed()
-    }.flatten()
-}
