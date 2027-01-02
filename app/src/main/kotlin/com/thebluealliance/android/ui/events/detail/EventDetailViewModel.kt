@@ -61,7 +61,7 @@ class EventDetailViewModel
         @DefaultDispatcher private val defaultDispatcher: CoroutineDispatcher,
     ) : RefreshableViewModel() {
         private val eventKey: String = navKey.eventKey
-        private val eventYear: Int = eventKey.take(4).toIntOrNull() ?: 0
+        val eventYear: Int = eventKey.take(4).toIntOrNull() ?: 0
 
         private val regionalCmpAdvancementByTeam =
             MutableStateFlow<Map<String, CmpAdvancement>>(emptyMap())

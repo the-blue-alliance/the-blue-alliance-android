@@ -16,6 +16,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
@@ -28,22 +29,28 @@ import com.google.firebase.analytics.FirebaseAnalytics
 import com.google.firebase.analytics.analytics
 import com.google.firebase.analytics.logEvent
 import com.thebluealliance.android.config.ThemePreferences
+import com.thebluealliance.android.data.repository.SeasonRepository
 import com.thebluealliance.android.navigation.NavigationState
 import com.thebluealliance.android.navigation.Screen
 import com.thebluealliance.android.navigation.TBANavigation
 import com.thebluealliance.android.navigation.rememberNavigationState
+import com.thebluealliance.android.ui.components.LocalAvatarSeason
 import com.thebluealliance.android.ui.components.LocalRefreshTargets
 import com.thebluealliance.android.ui.components.RefreshTargets
 import com.thebluealliance.android.ui.components.primaryClicksOnly
 import com.thebluealliance.android.ui.theme.TBATheme
 import com.thebluealliance.android.ui.theme.ThemeMode
+import dagger.Lazy
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.withContext
 
 @Composable
 fun TBAApp(
     launchBackStack: List<NavKey>,
     isNewTask: Boolean,
     themePreferences: ThemePreferences? = null,
+    seasons: Lazy<SeasonRepository>? = null,
     onThemeResolved: () -> Unit = {},
 ) {
     val navState =
@@ -90,9 +97,16 @@ fun TBAApp(
 
     // F5 and Ctrl+R refresh whichever screen is in front (see RefreshTargets).
     val refreshTargets = remember { RefreshTargets() }
+    val avatarSeason by produceState<Int?>(initialValue = null, seasons) {
+        // Off main, as building the repository is too slow for the first frame.
+        value = seasons?.let { withContext(Dispatchers.Default) { it.get().defaultSeason() } }
+    }
     TBATheme(darkTheme = darkTheme) {
         WindowBackgroundEffect(activity)
-        CompositionLocalProvider(LocalRefreshTargets provides refreshTargets) {
+        CompositionLocalProvider(
+            LocalRefreshTargets provides refreshTargets,
+            LocalAvatarSeason provides avatarSeason,
+        ) {
             // A right-click is for context menus: it never acts as a click anywhere in the app.
             Box(Modifier.fillMaxSize().primaryClicksOnly()) {
                 TBANavigation(

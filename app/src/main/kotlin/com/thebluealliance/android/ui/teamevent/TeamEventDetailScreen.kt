@@ -262,6 +262,7 @@ fun TeamEventDetailScreen(
                             teamKey = viewModel.teamKey,
                             eventKey = viewModel.eventKey,
                             event = evt,
+                            eventYear = viewModel.eventYear,
                             team = uiState.team,
                             ranking = uiState.ranking,
                             alliances = uiState.alliances,
@@ -303,6 +304,7 @@ fun TeamEventDetailScreen(
                                                 },
                                                 showYear = true,
                                                 showChevron = true,
+                                                showTile = true,
                                             )
                                         }
                                     }
@@ -322,6 +324,7 @@ fun TeamEventDetailScreen(
                                                 team = tm,
                                                 onClick = { onNavigateToTeam(tm.key) },
                                                 showChevron = true,
+                                                eventYear = viewModel.eventYear,
                                             )
                                         }
                                     }
@@ -348,6 +351,7 @@ fun TeamEventDetailScreen(
                         AwardsTab(
                             awards = uiState.awards,
                             event = evt,
+                            eventYear = viewModel.eventYear,
                             team = tm,
                             onNavigateToEvent = onNavigateToEvent,
                             onNavigateToTeam = onNavigateToTeam,
@@ -365,6 +369,7 @@ private fun SummaryTab(
     teamKey: String,
     eventKey: String,
     event: Event?,
+    eventYear: Int,
     team: Team?,
     ranking: Ranking?,
     alliances: List<Alliance>?,
@@ -393,6 +398,7 @@ private fun SummaryTab(
                         onClick = { onNavigateToEvent(event.key, EventDetailTab.INFO) },
                         showYear = true,
                         showChevron = true,
+                        showTile = true,
                     )
                 }
             }
@@ -408,6 +414,7 @@ private fun SummaryTab(
                         team = team,
                         onClick = { onNavigateToTeam(team.key) },
                         showChevron = true,
+                        eventYear = eventYear,
                     )
                 }
             }
@@ -792,6 +799,7 @@ private fun StatRow(
 private fun AwardsTab(
     awards: List<Award>?,
     event: Event?,
+    eventYear: Int,
     team: Team?,
     onNavigateToEvent: (eventKey: String, initialTab: EventDetailTab) -> Unit,
     onNavigateToTeam: (String) -> Unit,
@@ -817,6 +825,7 @@ private fun AwardsTab(
                         onClick = { onNavigateToEvent(event.key, EventDetailTab.INFO) },
                         showYear = true,
                         showChevron = true,
+                        showTile = true,
                     )
                 }
             }
@@ -832,6 +841,7 @@ private fun AwardsTab(
                         team = team,
                         onClick = { onNavigateToTeam(team.key) },
                         showChevron = true,
+                        eventYear = eventYear,
                     )
                 }
             }

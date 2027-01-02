@@ -437,6 +437,7 @@ private fun FavoriteItem(
         onClick = onClick,
         onRemove = onRemove,
         onAddShortcut = if (canPinShortcuts) onAddShortcut else null,
+        leading = { MyTbaTile(favorite.modelType, favorite.modelKey) },
     )
 }
 
@@ -503,6 +504,7 @@ private fun SubscriptionItem(
         onClickLabel = modelTypeClickLabel(subscription.modelType),
         onClick = onClick,
         onRemove = onRemove,
+        leading = { MyTbaTile(subscription.modelType, subscription.modelKey) },
     )
 }
 
@@ -554,7 +556,8 @@ internal fun modelTypeClickLabel(modelType: Int): String? =
 
 /**
  * A myTBA entity link with its overflow menu; the shortcut item shows only when [onAddShortcut] is
- * set. A right-click anywhere on the row opens the same menu at the pointer.
+ * set, and [leading] sits before the title inside the link. A right-click anywhere on the row opens
+ * the same menu at the pointer.
  */
 @Composable
 private fun MyTbaEntityRow(
@@ -564,6 +567,7 @@ private fun MyTbaEntityRow(
     onClick: () -> Unit,
     onRemove: () -> Unit,
     onAddShortcut: (() -> Unit)? = null,
+    leading: @Composable () -> Unit,
 ) {
     // One state for both menus, so opening either closes the other.
     var openMenu by remember { mutableStateOf(MyTbaRowMenu.None) }
@@ -582,7 +586,7 @@ private fun MyTbaEntityRow(
                     }.padding(end = 4.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Column(
+            Row(
                 modifier =
                     Modifier
                         .weight(1f)
@@ -591,17 +595,22 @@ private fun MyTbaEntityRow(
                         .handCursor()
                         .clickable(onClickLabel = onClickLabel, onClick = onClick)
                         .padding(start = 16.dp, top = 8.dp, bottom = 8.dp),
-                verticalArrangement = Arrangement.Center,
+                verticalAlignment = Alignment.CenterVertically,
             ) {
-                Text(
-                    text = title,
-                    style = MaterialTheme.typography.titleMedium,
-                )
-                Text(
-                    text = subtitle,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
+                leading()
+                // Same gap as the account photo's, so the titles line up with the account name.
+                Spacer(modifier = Modifier.width(16.dp))
+                Column {
+                    Text(
+                        text = title,
+                        style = MaterialTheme.typography.titleMedium,
+                    )
+                    Text(
+                        text = subtitle,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
             }
             Box(modifier = Modifier.padding(vertical = 8.dp)) {
                 IconButton(

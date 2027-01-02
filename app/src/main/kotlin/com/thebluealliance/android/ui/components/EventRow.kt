@@ -3,8 +3,10 @@ package com.thebluealliance.android.ui.components
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -18,6 +20,7 @@ import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 
+/** A link to [event]. [showTile] starts it with an icon tile, to line up with team rows near it. */
 @Composable
 fun EventRow(
     event: Event,
@@ -25,6 +28,7 @@ fun EventRow(
     modifier: Modifier = Modifier,
     showYear: Boolean = false,
     showChevron: Boolean = false,
+    showTile: Boolean = false,
 ) {
     Row(
         modifier =
@@ -36,6 +40,10 @@ fun EventRow(
                 .padding(horizontal = 16.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
+        if (showTile) {
+            LeadingIconTile(TbaIcons.CalendarMonth)
+            Spacer(modifier = Modifier.width(16.dp))
+        }
         Column(modifier = Modifier.weight(1f)) {
             val name = if (showYear) "${event.year} ${event.name}" else event.name
             Text(

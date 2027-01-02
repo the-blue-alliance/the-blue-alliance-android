@@ -142,6 +142,7 @@ fun NavigationState.toEntries(
                     rememberSaveableStateHolderNavEntryDecorator<NavKey>(),
                     rememberViewModelStoreNavEntryDecorator<NavKey>(),
                     rememberFocusReturnNavEntryDecorator<NavKey>(focusReturn),
+                    rememberAllianceShuffleNavEntryDecorator<NavKey>(),
                 )
             rememberDecoratedNavEntries(
                 backStack = stack,
